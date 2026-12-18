@@ -64,7 +64,6 @@ has already run.
 - No `System.out` in model, controller or pattern classes. Only views show output.
 - Class diagram: no empty or stand-alone classes, no "System" god class. Use interfaces where possible and
   mix association, aggregation, inheritance and realization.
-- No Phase 2 patterns yet (Command, Adapter, Facade, Template Method, Iterator, State, Proxy).
 
 ## Phase 1 work
 

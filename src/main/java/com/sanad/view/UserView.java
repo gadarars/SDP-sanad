@@ -7,8 +7,10 @@ import javafx.beans.binding.Bindings;
 import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.TableColumn;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
+import org.kordamp.ikonli.feather.Feather;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -30,9 +32,12 @@ public class UserView extends CrudView<User> {
         super("Users", "User");
         roleBox.setValue(DEFAULT_TYPE);
 
+        TableColumn<User, Object> status = ViewUtil.col("Status", "active", active -> (boolean) active ? "Active" : "Deactivated");
+        status.setMinWidth(100);
         table.getColumns().addAll(ViewUtil.<User>idCol(), ViewUtil.<User>col("Username", "username"),
                 ViewUtil.<User>col("Email", "email"), ViewUtil.<User>col("Phone", "phone"),
                 ViewUtil.<User>col("Role", "role", ViewUtil::pretty),
+                status,
                 ViewUtil.<User>col("Details", "details", UserView::describeDetails),
                 ViewUtil.<User>col("Can open", "features", UserView::describeFeatures));
 
@@ -54,7 +59,17 @@ public class UserView extends CrudView<User> {
         if (!controller.isAdmin()) {
             updateOnly();
             roleBox.setDisable(true);
+        } else {
+            action("Deactivate / reactivate", Feather.SLASH, controller::toggleActive, "Account status changed");
+            action("Reset password", Feather.KEY, u -> controller.resetPassword(u, passwordF.getText()), "Password reset");
         }
+        undoable(controller::undo);
+    }
+
+    @Override
+    protected String deleteWarning() {
+        return "Undo brings back the account, but not its event registrations or its links to donations, "
+                + "volunteers and beneficiaries. To only block the login, deactivate the user instead.";
     }
 
     @Override

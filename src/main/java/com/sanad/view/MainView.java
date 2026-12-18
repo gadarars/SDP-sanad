@@ -40,6 +40,7 @@ public class MainView extends BorderPane {
         User user = new LoginController().currentUser();
         applyTheme();
         List<Section> sections = List.of(
+                new Section("Dashboard", Feather.HOME, Feature.ADMIN_PAGES, new DashboardView()),
                 new Section("Donations", Feather.GIFT, Feature.DONATIONS, new DonationView()),
                 new Section("Volunteers", Feather.USERS, Feature.VOLUNTEERS, new VolunteerView()),
                 new Section("Assignments", Feather.CLIPBOARD, Feature.VOLUNTEERS, new AssignmentView()),
@@ -49,7 +50,9 @@ public class MainView extends BorderPane {
                 new Section("Beneficiaries", Feather.HEART, Feature.BENEFICIARIES, new BeneficiaryView()),
                 new Section(user.getType() == UserType.ADMIN ? "Users" : "My account", Feather.SHIELD, Feature.USERS, new UserView()),
                 new Section("Lookup tables", Feather.LIST, Feature.LOOKUPS, new LookupView()),
-                new Section("Notifications", Feather.BELL, Feature.NOTIFICATIONS, new NotificationView()));
+                new Section("Notifications", Feather.BELL, Feature.NOTIFICATIONS, new NotificationView()),
+                new Section("Audit log", Feather.FILE_TEXT, Feature.ADMIN_PAGES, new AuditLogView()),
+                new Section("Settings", Feather.SETTINGS, Feature.ADMIN_PAGES, new SettingsView()));
         ListView<Section> nav = new ListView<>(FXCollections.observableArrayList(
                 sections.stream().filter(s -> user.getFeatures().contains(s.feature())).toList()));
         nav.getStyleClass().add(Tweaks.EDGE_TO_EDGE);
