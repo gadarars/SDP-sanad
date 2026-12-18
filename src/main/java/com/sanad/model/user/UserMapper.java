@@ -18,6 +18,8 @@ public class UserMapper implements RowMapper<User> {
         Map<String, String> details = new HashMap<>();
         for (String column : UserType.allFields()) details.put(column, rs.getString(column));
         UserFactory factory = UserType.valueOf(rs.getString("role")).getFactory();
-        return factory.buildUser(rs.getInt("id"), rs.getString("username"), rs.getString("email"), rs.getString("phone"), details);
+        User user = factory.buildUser(rs.getInt("id"), rs.getString("username"), rs.getString("email"), rs.getString("phone"), details);
+        user.setActive(rs.getBoolean("active"));
+        return user;
     }
 }

@@ -13,6 +13,7 @@ public abstract class User {
     private final String username;
     private final String email;
     private final String phone;
+    private boolean active = true;
 
     protected User(int id, String username, String email, String phone) {
         this.id = id;
@@ -35,6 +36,17 @@ public abstract class User {
 
     public String getPhone() {
         return phone;
+    }
+
+    /**
+     * False when an admin has deactivated this account, so it cannot log in.
+     */
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 
     public abstract UserType getType();

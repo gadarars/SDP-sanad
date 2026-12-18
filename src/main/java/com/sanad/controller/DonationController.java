@@ -8,6 +8,7 @@ import com.sanad.model.user.UserRepository;
 import com.sanad.model.user.UserType;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 /** CONTROLLER: validates input from the view and calls the repository. */
@@ -52,7 +53,7 @@ public class DonationController {
         check(donorName, amount, method);
         Donation d = new Donation(0, userId, donorName.strip(), amount, method, addOns);
         ownedByCurrentDonor(d);
-        repo().add(d);
+        repo().add(d, LocalDate.now());
     }
 
     /** STRATEGY: the stored donation switches to the chosen method at runtime. */
