@@ -10,10 +10,10 @@ import com.sanad.model.notification.EmailSender;
 import com.sanad.model.notification.Notification;
 import com.sanad.model.notification.NotificationRepository;
 import com.sanad.model.notification.NotificationSender;
+import com.sanad.model.notification.NotificationSenders;
 import com.sanad.model.notification.Notifier;
 import com.sanad.model.notification.RecipientGroup;
 import com.sanad.model.notification.RecipientGroup.Kind;
-import com.sanad.model.notification.SmsSender;
 import com.sanad.model.user.User;
 import com.sanad.model.user.UserRepository;
 import com.sanad.model.user.UserType;
@@ -88,14 +88,9 @@ public class NotificationController {
         return summary("Reminder sent to", sent, skipped);
     }
 
-    /** STRATEGY: email when the user has an address, else SMS when they have a phone, else nothing. */
-    static NotificationSender senderFor(User u) {
-        return has(u.getEmail()) ? new EmailSender() : has(u.getPhone()) ? new SmsSender() : null;
-    }
-
     /** Swaps the notifier to the recipient's channel and sends; false when the user has no email or phone. */
     private static boolean deliver(Notifier notifier, User u, String message) {
-        NotificationSender sender = senderFor(u);
+        NotificationSender sender = NotificationSenders.forUser(u);
         if (sender == null) return false;
         notifier.setSender(sender);
         notifier.send(u, message);
@@ -105,10 +100,6 @@ public class NotificationController {
     private static String summary(String what, int sent, int skipped) {
         return what + " " + sent + (sent == 1 ? " person" : " people")
                 + (skipped == 0 ? "" : "; " + skipped + " skipped with no email or phone");
-    }
-
-    private static boolean has(String value) {
-        return value != null && !value.isBlank();
     }
 
     private static NotificationRepository repo() {

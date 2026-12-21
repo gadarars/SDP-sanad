@@ -8,6 +8,7 @@ import com.sanad.model.event.Event;
 import com.sanad.model.event.EventRepository;
 import com.sanad.model.event.RegistrationRepository;
 import com.sanad.model.notification.NotificationSender;
+import com.sanad.model.notification.NotificationSenders;
 import com.sanad.model.user.User;
 import com.sanad.model.volunteer.AssignmentRepository;
 import java.time.LocalDate;
@@ -97,11 +98,11 @@ public class EventController {
     private static void attachObservers(Event e) {
         Set<Integer> notified = new HashSet<>();
         for (User u : registrations().findAttendees(e.getId())) {
-            NotificationSender sender = NotificationController.senderFor(u);
+            NotificationSender sender = NotificationSenders.forUser(u);
             if (sender != null && notified.add(u.getId())) new Attendee(e, u, sender);
         }
         for (User u : assignments().findAssignedUsers(e.getId())) {
-            NotificationSender sender = NotificationController.senderFor(u);
+            NotificationSender sender = NotificationSenders.forUser(u);
             if (sender != null && notified.add(u.getId())) new AssignedVolunteer(e, u, sender);
         }
     }

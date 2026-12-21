@@ -6,7 +6,7 @@ import java.util.Map;
 
 /**
  * ADAPTER PATTERN: every gateway the app can charge through, each one its own client wrapped in its adapter.
- * A new gateway is a new client and adapter, one line here and its field captions in DonationView.
+ * A new gateway is a new client and adapter, one line here and its field captions in CheckoutDialog.
  */
 public final class PaymentGateways {
 

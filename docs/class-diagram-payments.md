@@ -132,7 +132,7 @@ classDiagram
     }
     class PaymentInput {
         <<record>>
-        +PaymentGateway gateway
+        +String gateway
         +PaymentDetails details
         +String chequeNumber
         +String bank
@@ -166,16 +166,17 @@ classDiagram
         +pay(BigDecimal, PaymentInput) Payment
     }
     class DonationController {
-        +getGateways() List~PaymentGateway~
-        +add(Integer, String, BigDecimal, DonationMethod, List~AddOn~, PaymentInput)
-        +update(int, Integer, String, BigDecimal, DonationMethod, List~AddOn~, PaymentInput)
+        +getGateways() List~String~
+        +check(int, String, BigDecimal, DonationMethod, List~AddOn~)
+        +add(Integer, String, BigDecimal, DonationMethod, List~AddOn~, PaymentInput) GeneratedDocument
+        +update(int, Integer, String, BigDecimal, DonationMethod, List~AddOn~, PaymentInput) GeneratedDocument
         +delete(int)
         +total(List~Donation~) BigDecimal
         +taxDocument(Donation, String) TaxDocument
         -hasPayment(int)$ boolean
         -received(List~Donation~)$ List~Donation~
         +receipt(Donation) DonationReceipt
-        -saveWithPayment(Payment, ToIntFunction~Handle~)$
+        -payAndSave(Donation, PaymentInput) GeneratedDocument
     }
     class PaymentController {
         +getAll() List~Payment~
@@ -183,7 +184,6 @@ classDiagram
         +refund(Payment)
         +markCleared(Payment)
         +markBounced(Payment)
-        ~giveBack(Payment)$
     }
     class DonationReceipt {
         -Donation donation
@@ -200,8 +200,8 @@ classDiagram
         -DonationController controller
         #add()
         #update(Donation)
-        -payment() PaymentInput
-        -showPaymentFields()
+        -cheque() PaymentInput
+        -showChequeFields()
     }
     class ReadOnlyView~T~ {
         <<abstract>>
@@ -212,7 +212,7 @@ classDiagram
     DonationMethod <|.. InKindMethod
     DonationMethod ..> Payment : creates
     OnlineMethod ..> PaymentGateway : charge()
-    PaymentInput --> PaymentGateway
+    OnlineMethod ..> PaymentGateways : byName()
     PaymentInput --> PaymentDetails
     Payment --> PaymentStatus
     Payment --> Donation : pays for
@@ -223,7 +223,7 @@ classDiagram
     PaymentView --> PaymentController
     DonationController ..> DonationMethod : pay()
     DonationController ..> PaymentRepository
-    DonationController ..> PaymentController : giveBack()
+    DonationController --> CheckoutFacade : online donations
     DonationController ..> DonationReceipt : creates
     PaymentController ..> PaymentRepository
     PaymentController ..> PaymentGateways : refund()
