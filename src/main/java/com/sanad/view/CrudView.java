@@ -20,6 +20,7 @@ import org.kordamp.ikonli.javafx.FontIcon;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
  * VIEW: shared layout for a CRUD screen (heading, form card, buttons, status message, table).
@@ -117,6 +118,13 @@ public abstract class CrudView<T> extends VBox {
         hide(addButton, deleteButton);
     }
 
+    /**
+     * Hides Add, Update and Delete but keeps the form, for screens with only their own {@link #command} buttons.
+     */
+    protected void commandsOnly() {
+        hide(addButton, updateButton, deleteButton);
+    }
+
     private static void hide(Node... nodes) {
         for (Node n : nodes) {
             n.setVisible(false);
@@ -142,6 +150,15 @@ public abstract class CrudView<T> extends VBox {
         footer.getChildren().add(b);
     }
 
+    /**
+     * Adds a footer button that needs no selected row; {@code action} returns the message to show.
+     */
+    protected void command(String text, Ikon icon, Supplier<String> action) {
+        Button b = button(text, icon);
+        b.setOnAction(e -> run(action));
+        footer.getChildren().add(b);
+    }
+
     void refresh() {
         try {
             List<T> items = load();
@@ -157,9 +174,15 @@ public abstract class CrudView<T> extends VBox {
     }
 
     private void run(Runnable action, String okMessage) {
-        try {
+        run(() -> {
             action.run();
-            show(okMessage, false);
+            return okMessage;
+        });
+    }
+
+    private void run(Supplier<String> action) {
+        try {
+            show(action.get(), false);
             clearForm();
             refresh();
         } catch (Exception ex) {

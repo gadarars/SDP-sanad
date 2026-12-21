@@ -8,9 +8,7 @@ import com.sanad.model.event.Event;
 import com.sanad.model.event.EventRepository;
 import com.sanad.model.event.EventState;
 import com.sanad.model.event.RegistrationRepository;
-import com.sanad.model.notification.EmailSender;
 import com.sanad.model.notification.NotificationSender;
-import com.sanad.model.notification.SmsSender;
 import com.sanad.model.user.User;
 import com.sanad.model.volunteer.AssignmentRepository;
 import java.time.LocalDate;
@@ -105,21 +103,13 @@ public class EventController {
     private static void attachObservers(Event e) {
         Set<Integer> notified = new HashSet<>();
         for (User u : registrations().findAttendees(e.getId())) {
-            NotificationSender sender = senderFor(u);
+            NotificationSender sender = NotificationController.senderFor(u);
             if (sender != null && notified.add(u.getId())) new Attendee(e, u, sender);
         }
         for (User u : assignments().findAssignedUsers(e.getId())) {
-            NotificationSender sender = senderFor(u);
+            NotificationSender sender = NotificationController.senderFor(u);
             if (sender != null && notified.add(u.getId())) new AssignedVolunteer(e, u, sender);
         }
-    }
-
-    private static NotificationSender senderFor(User u) {
-        return has(u.getEmail()) ? new EmailSender() : has(u.getPhone()) ? new SmsSender() : null;
-    }
-
-    private static boolean has(String value) {
-        return value != null && !value.isBlank();
     }
 
     private static EventRepository repo() {
