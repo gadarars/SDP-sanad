@@ -151,6 +151,22 @@ public abstract class CrudView<T> extends VBox {
     }
 
     /**
+     * Adds an Undo button that reverses the last action done on this screen.
+     */
+    protected void undoable(Runnable undo) {
+        Button b = button("Undo", Feather.CORNER_UP_LEFT);
+        b.setOnAction(e -> run(undo, "Last action undone"));
+        footer.getChildren().add(b);
+    }
+
+    /**
+     * Warning shown before a row is deleted.
+     */
+    protected String deleteWarning() {
+        return "This cannot be undone.";
+    }
+
+    /**
      * Adds a footer button that needs no selected row; {@code action} returns the message to show.
      */
     protected void command(String text, Ikon icon, Supplier<String> action) {
@@ -201,7 +217,7 @@ public abstract class CrudView<T> extends VBox {
 
     private boolean confirmDelete(T item) {
         ButtonType deleteType = new ButtonType("Delete", ButtonBar.ButtonData.OK_DONE);
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, "This cannot be undone.", ButtonType.CANCEL, deleteType);
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, deleteWarning(), ButtonType.CANCEL, deleteType);
         alert.initOwner(getScene().getWindow());
         alert.setTitle("Delete " + noun.toLowerCase());
         alert.setHeaderText("Delete " + describe(item) + "?");

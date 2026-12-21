@@ -4,6 +4,7 @@ import org.jdbi.v3.sqlobject.config.RegisterRowMapper;
 import org.jdbi.v3.sqlobject.customizer.Bind;
 import org.jdbi.v3.sqlobject.customizer.BindBean;
 import org.jdbi.v3.sqlobject.customizer.BindMap;
+import org.jdbi.v3.sqlobject.statement.GetGeneratedKeys;
 import org.jdbi.v3.sqlobject.statement.SqlQuery;
 import org.jdbi.v3.sqlobject.statement.SqlUpdate;
 
@@ -18,8 +19,11 @@ import java.util.Optional;
 @RegisterRowMapper(UserMapper.class)
 public interface UserRepository {
 
-    default void add(User u, String passwordHash) {
-        insertRow(u, u.getDetails(), passwordHash);
+    /**
+     * Returns the id of the new user.
+     */
+    default int add(User u, String passwordHash) {
+        return insertRow(u, u.getDetails(), passwordHash);
     }
 
     /**
@@ -34,7 +38,8 @@ public interface UserRepository {
      */
     @SqlUpdate("INSERT INTO users(username, email, role, password, job_title, phone, skills, address) "
             + "VALUES(:u.username, :u.email, :u.role, :password, :d.job_title, :u.phone, :d.skills, :d.address)")
-    void insertRow(@BindBean("u") User u, @BindMap(value = "d", keys = {"job_title", "skills", "address"}) Map<String, String> details,
+    @GetGeneratedKeys
+    int insertRow(@BindBean("u") User u, @BindMap(value = "d", keys = {"job_title", "skills", "address"}) Map<String, String> details,
                    @Bind("password") String passwordHash);
 
     /**
@@ -44,6 +49,21 @@ public interface UserRepository {
             + "job_title=:d.job_title, phone=:u.phone, skills=:d.skills, address=:d.address WHERE id=:u.id")
     void updateRow(@BindBean("u") User u, @BindMap(value = "d", keys = {"job_title", "skills", "address"}) Map<String, String> details,
                    @Bind("password") String passwordHash);
+
+    /**
+     * Inserts a deleted user again with the id they had.
+     */
+    default void restore(User u, String passwordHash) {
+        restoreRow(u, u.getDetails(), passwordHash);
+    }
+
+    @SqlUpdate("INSERT INTO users(id, username, email, role, password, job_title, phone, skills, address, active) "
+            + "VALUES(:u.id, :u.username, :u.email, :u.role, :password, :d.job_title, :u.phone, :d.skills, :d.address, :u.active)")
+    void restoreRow(@BindBean("u") User u, @BindMap(value = "d", keys = {"job_title", "skills", "address"}) Map<String, String> details,
+                    @Bind("password") String passwordHash);
+
+    @SqlUpdate("UPDATE users SET active = :active WHERE id = :id")
+    void setActive(@Bind("id") int id, @Bind("active") boolean active);
 
     @SqlQuery("SELECT * FROM users ORDER BY id")
     List<User> findAll();
@@ -57,6 +77,9 @@ public interface UserRepository {
     @SqlQuery("SELECT password FROM users WHERE username = :username")
     Optional<String> findPasswordHash(@Bind("username") String username);
 
+    @SqlQuery("SELECT password FROM users WHERE id = :id")
+    Optional<String> findPasswordHashById(@Bind("id") int id);
+
     /**
      * How many users already have a password (0 on a brand-new or pre-login database).
      */
@@ -66,7 +89,7 @@ public interface UserRepository {
     /**
      * Admins other than {@code id} who can log in.
      */
-    @SqlQuery("SELECT COUNT(*) FROM users WHERE role = 'ADMIN' AND password IS NOT NULL AND id <> :id")
+    @SqlQuery("SELECT COUNT(*) FROM users WHERE role = 'ADMIN' AND password IS NOT NULL AND active AND id <> :id")
     int countOtherAdmins(@Bind("id") int id);
 
     @SqlQuery("SELECT * FROM users WHERE role = :role ORDER BY username")

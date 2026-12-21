@@ -25,6 +25,12 @@ public class LookupView extends CrudView<Lookup> {
                 ViewUtil.<Lookup>col("Value", "name"));
 
         build(ViewUtil.field("Kind", kindBox), ViewUtil.field("Value", nameField));
+        undoable(controller::undo);
+    }
+
+    @Override
+    protected String deleteWarning() {
+        return "You can bring it back with Undo until you log out.";
     }
 
     /**

@@ -20,6 +20,8 @@ public class LoginController {
         String stored = repo.findPasswordHash(name).orElse(null);
         if (user == null || !PasswordHasher.verify(password == null ? "" : password, stored))
             throw new IllegalArgumentException("Wrong username or password");
+        if (!user.isActive())
+            throw new IllegalArgumentException("This account is deactivated. Ask an admin to reactivate it");
         Session.getInstance().login(user);
     }
 

@@ -4,8 +4,11 @@ import com.sanad.auth.Session;
 import com.sanad.db.DatabaseConnection;
 import com.sanad.model.beneficiary.Beneficiary;
 import com.sanad.model.beneficiary.BeneficiaryRepository;
+import com.sanad.model.beneficiary.BeneficiaryService;
+import com.sanad.model.beneficiary.BeneficiaryServiceProxy;
 import com.sanad.model.beneficiary.Distribution;
 import com.sanad.model.beneficiary.DistributionRepository;
+import com.sanad.model.beneficiary.RealBeneficiaryService;
 import com.sanad.model.user.User;
 import com.sanad.model.user.UserRepository;
 import com.sanad.model.user.UserType;
@@ -30,6 +33,9 @@ public class BeneficiaryController {
 
     private final LookupController lookups = new LookupController();
 
+    /** PROXY: staff-only operations go through the proxy, which checks who is logged in. */
+    private final BeneficiaryService service = new BeneficiaryServiceProxy(new RealBeneficiaryService());
+
     /** Staff see every beneficiary; a beneficiary sees only their own record. */
     public List<Beneficiary> getAll() {
         return repo().findAll().stream().filter(b -> Session.getInstance().canSee(b.getUserId())).toList();
@@ -50,9 +56,8 @@ public class BeneficiaryController {
     }
 
     public void add(String name, String need, String contact, Integer userId) {
-        Session.getInstance().requireManager();
         Beneficiary b = validated(0, name, need, contact, userId);
-        uniqueUser(() -> repo().add(b));
+        uniqueUser(() -> service.addBeneficiary(b));
     }
 
     /** A beneficiary may update their own record but stays linked to their own account. */
@@ -64,8 +69,7 @@ public class BeneficiaryController {
     }
 
     public void delete(int id) {
-        Session.getInstance().requireManager();
-        repo().delete(id);
+        service.deleteBeneficiary(id);
     }
 
     public List<Distribution> getHistory(int beneficiaryId) {
@@ -74,19 +78,16 @@ public class BeneficiaryController {
     }
 
     public void addDistribution(int beneficiaryId, String item, BigDecimal quantity, LocalDate givenOn) {
-        Session.getInstance().requireManager();
         if (beneficiaryId <= 0) throw new IllegalArgumentException("Select a beneficiary first");
-        distributions().add(validatedDistribution(0, beneficiaryId, item, quantity, givenOn));
+        service.addDistribution(validatedDistribution(0, beneficiaryId, item, quantity, givenOn));
     }
 
     public void updateDistribution(int id, String item, BigDecimal quantity, LocalDate givenOn) {
-        Session.getInstance().requireManager();
-        distributions().update(validatedDistribution(id, 0, item, quantity, givenOn));
+        service.updateDistribution(validatedDistribution(id, 0, item, quantity, givenOn));
     }
 
     public void deleteDistribution(int id) {
-        Session.getInstance().requireManager();
-        distributions().delete(id);
+        service.deleteDistribution(id);
     }
 
     private Beneficiary find(int id) {

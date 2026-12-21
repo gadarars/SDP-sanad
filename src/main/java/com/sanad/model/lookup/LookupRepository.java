@@ -2,10 +2,12 @@ package com.sanad.model.lookup;
 
 import org.jdbi.v3.sqlobject.config.RegisterConstructorMapper;
 import org.jdbi.v3.sqlobject.customizer.BindBean;
+import org.jdbi.v3.sqlobject.statement.GetGeneratedKeys;
 import org.jdbi.v3.sqlobject.statement.SqlQuery;
 import org.jdbi.v3.sqlobject.statement.SqlUpdate;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * MODEL: database access (full CRUD) for lookups.
@@ -15,11 +17,21 @@ public interface LookupRepository {
 
     // CREATE
     @SqlUpdate("INSERT INTO lookups(kind, name) VALUES(:kind, :name)")
-    void add(@BindBean Lookup x);
+    @GetGeneratedKeys
+    int add(@BindBean Lookup x);
+
+    /**
+     * Inserts a deleted lookup again with the id it had.
+     */
+    @SqlUpdate("INSERT INTO lookups(id, kind, name) VALUES(:id, :kind, :name)")
+    void restore(@BindBean Lookup x);
 
     // READ
     @SqlQuery("SELECT * FROM lookups ORDER BY kind, id")
     List<Lookup> findAll();
+
+    @SqlQuery("SELECT * FROM lookups WHERE id = :id")
+    Optional<Lookup> findById(int id);
 
     /**
      * Returns the lookups of one kind, e.g. the options for a dropdown.
