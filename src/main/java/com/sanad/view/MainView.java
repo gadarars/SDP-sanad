@@ -43,6 +43,7 @@ public class MainView extends BorderPane {
                 new Section("Dashboard", Feather.HOME, Feature.ADMIN_PAGES, new DashboardView()),
                 new Section("Donations", Feather.GIFT, Feature.DONATIONS, new DonationView()),
                 new Section("Volunteers", Feather.USERS, Feature.VOLUNTEERS, new VolunteerView()),
+                new Section("Tasks", Feather.CHECK_SQUARE, Feature.VOLUNTEERS, new TaskView()),
                 new Section("Assignments", Feather.CLIPBOARD, Feature.VOLUNTEERS, new AssignmentView()),
                 new Section("Volunteer hours", Feather.CLOCK, Feature.VOLUNTEERS, new HourLogView()),
                 new Section("Events", Feather.CALENDAR, Feature.EVENTS, new EventView()),

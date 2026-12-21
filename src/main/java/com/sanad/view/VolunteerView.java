@@ -22,6 +22,8 @@ public class VolunteerView extends CrudView<Volunteer> {
     private final ComboBox<User> userBox = ViewUtil.picker(User::getUsername);
     private final CheckMenu<String> skillsMenu = new CheckMenu<>();
     private final CheckMenu<DayOfWeek> daysMenu = new CheckMenu<>();
+    private final CheckMenu<String> categoriesMenu = new CheckMenu<>();
+    private final CheckMenu<String> taskTypesMenu = new CheckMenu<>();
 
     public VolunteerView() {
         super("Volunteers", "Volunteer");
@@ -31,10 +33,13 @@ public class VolunteerView extends CrudView<Volunteer> {
                 ViewUtil.<Volunteer>col("User", "username"),
                 ViewUtil.<Volunteer>col("Skills", "skills", VolunteerView::prettyList),
                 ViewUtil.<Volunteer>col("Available days", "availableDays", VolunteerView::prettyList),
+                ViewUtil.<Volunteer>col("Preferred events", "preferredCategories", VolunteerView::prettyList),
+                ViewUtil.<Volunteer>col("Preferred tasks", "preferredTaskTypes", VolunteerView::prettyList),
                 ViewUtil.<Volunteer>numberCol("Total hours", "totalHours", "%,.2f"));
 
         build(ViewUtil.field("Name", nameF), ViewUtil.field("User", userBox), ViewUtil.field("Skills", skillsMenu),
-                ViewUtil.field("Available days", daysMenu));
+                ViewUtil.field("Available days", daysMenu), ViewUtil.field("Preferred event categories", categoriesMenu),
+                ViewUtil.field("Preferred task types", taskTypesMenu));
         action("Certificate", Feather.AWARD, this::showCertificate, "Certificate created");
     }
 
@@ -42,6 +47,8 @@ public class VolunteerView extends CrudView<Volunteer> {
     protected List<Volunteer> load() {
         userBox.getItems().setAll(controller.getVolunteerUsers());
         skillsMenu.setOptions(controller.getSkills());
+        categoriesMenu.setOptions(controller.getCategories());
+        taskTypesMenu.setOptions(controller.getSkills());
         return controller.getAll();
     }
 
@@ -52,6 +59,8 @@ public class VolunteerView extends CrudView<Volunteer> {
                 .findFirst().orElse(null));
         skillsMenu.setChecked(v.skillNames());
         daysMenu.setChecked(v.days());
+        categoriesMenu.setChecked(v.preferredCategoryNames());
+        taskTypesMenu.setChecked(v.preferredTaskTypeNames());
     }
 
     @Override
@@ -60,16 +69,20 @@ public class VolunteerView extends CrudView<Volunteer> {
         userBox.setValue(null);
         skillsMenu.setChecked(List.of());
         daysMenu.setChecked(List.of());
+        categoriesMenu.setChecked(List.of());
+        taskTypesMenu.setChecked(List.of());
     }
 
     @Override
     protected void add() {
-        controller.add(nameF.getText(), userBox.getValue(), skillsMenu.getChecked(), daysMenu.getChecked());
+        controller.add(nameF.getText(), userBox.getValue(), skillsMenu.getChecked(), daysMenu.getChecked(),
+                categoriesMenu.getChecked(), taskTypesMenu.getChecked());
     }
 
     @Override
     protected void update(Volunteer v) {
-        controller.update(v.getId(), nameF.getText(), userBox.getValue(), skillsMenu.getChecked(), daysMenu.getChecked());
+        controller.update(v.getId(), nameF.getText(), userBox.getValue(), skillsMenu.getChecked(), daysMenu.getChecked(),
+                categoriesMenu.getChecked(), taskTypesMenu.getChecked());
     }
 
     @Override
