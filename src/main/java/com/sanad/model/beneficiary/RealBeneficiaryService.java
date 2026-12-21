@@ -4,13 +4,23 @@ import com.sanad.db.DatabaseConnection;
 
 /**
  * PROXY PATTERN (Real Subject): changes beneficiaries and distributions in the database.
- * It has no access checks, so it is only used behind BeneficiaryServiceProxy.
+ * It has no access checks, so only BeneficiaryServiceProxy creates and uses it.
  */
-public class RealBeneficiaryService implements BeneficiaryService {
+class RealBeneficiaryService implements BeneficiaryService {
 
     @Override
     public void addBeneficiary(Beneficiary b) {
         beneficiaries().add(b);
+    }
+
+    Beneficiary getBeneficiary(int id) {
+        return beneficiaries().findAll().stream().filter(b -> b.getId() == id).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Beneficiary not found"));
+    }
+
+    @Override
+    public void updateBeneficiary(Beneficiary b) {
+        beneficiaries().update(b);
     }
 
     @Override

@@ -6,7 +6,6 @@ import com.sanad.model.event.AssignedVolunteer;
 import com.sanad.model.event.Attendee;
 import com.sanad.model.event.Event;
 import com.sanad.model.event.EventRepository;
-import com.sanad.model.event.EventState;
 import com.sanad.model.event.RegistrationRepository;
 import com.sanad.model.notification.NotificationSender;
 import com.sanad.model.user.User;
@@ -35,14 +34,14 @@ public class EventController {
         repo().add(new Event(0, name.strip(), date, location, category, null, capacity, 0));
     }
 
-    /** OBSERVER: the event's attendees and assigned volunteers register on it, then changing its details notifies them. */
+    /** STATE: the event's state accepts or refuses the edit; OBSERVER: once saved, its attendees and assigned volunteers are told. */
     public void update(int id, String name, LocalDate date, String location, String category, int capacity) {
         check(name, category, capacity);
         Event e = find(id);
-        e.setCapacity(capacity);
-        repo().update(new Event(id, name.strip(), date, location, category, null, capacity, 0));
+        e.editDetails(name.strip(), date, location, category, capacity);
+        repo().update(e);
         attachObservers(e);
-        e.setDetails(name.strip(), date, location, category);
+        e.detailsChanged();
     }
 
     /** STATE: each lifecycle action asks the event's current state, then stores where it moved. */
@@ -61,17 +60,17 @@ public class EventController {
     /** Cancels the event, then tells its attendees and assigned volunteers. */
     public void cancel(Event event) {
         Event e = act(event, Event::cancel);
-        notifyCancelled(e);
+        attachObservers(e);
+        e.statusChanged();
     }
 
     /** Deletes the event; one that was still running is cancelled first, so its people hear about it. */
     public void delete(int id) {
         Session.getInstance().requireManager();
         Event e = find(id);
-        if (e.getAllowedActions().contains(EventState.CANCEL)) {
-            e.cancel();
-            notifyCancelled(e);
-        }
+        e.discard();
+        attachObservers(e);
+        e.statusChanged();
         repo().delete(id);
     }
 
@@ -81,11 +80,6 @@ public class EventController {
         action.accept(e);
         repo().updateStatus(e);
         return e;
-    }
-
-    private static void notifyCancelled(Event e) {
-        attachObservers(e);
-        e.notifyObservers();
     }
 
     private void check(String name, String category, int capacity) {

@@ -20,20 +20,20 @@ public class CreateLookupCommand implements Command {
     @Override
     public void execute() {
         newId = receiver.addLookup(lookup);
+        receiver.logAction(getAction(), getRecord());
     }
 
     @Override
     public void undo() {
         receiver.deleteLookup(newId);
+        receiver.logAction("Undo: " + getAction(), getRecord());
     }
 
-    @Override
-    public String getAction() {
+    private String getAction() {
         return "Create lookup value";
     }
 
-    @Override
-    public String getRecord() {
+    private String getRecord() {
         return lookup.getKind() + " / " + lookup.getName() + " (#" + newId + ")";
     }
 }

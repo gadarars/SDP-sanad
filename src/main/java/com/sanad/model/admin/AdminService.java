@@ -13,6 +13,8 @@ import java.util.List;
  */
 public interface AdminService {
 
+    List<User> listUsers();
+
     int addUser(User u, String passwordHash);
 
     User getUser(int id);
@@ -46,6 +48,11 @@ public interface AdminService {
     List<Donation> getDonationsSince(LocalDate from);
 
     DashboardCounts getDashboardCounts();
+
+    /**
+     * Writes an audit log entry for the logged-in user, e.g. ("Delete user", "sara (#5)").
+     */
+    void logAction(String action, String record);
 
     List<AuditEntry> getLatestActions(int count);
 

@@ -22,20 +22,20 @@ public class CreateUserCommand implements Command {
     @Override
     public void execute() {
         newId = receiver.addUser(user, passwordHash);
+        receiver.logAction(getAction(), getRecord());
     }
 
     @Override
     public void undo() {
         receiver.deleteUser(newId);
+        receiver.logAction("Undo: " + getAction(), getRecord());
     }
 
-    @Override
-    public String getAction() {
+    private String getAction() {
         return "Create user";
     }
 
-    @Override
-    public String getRecord() {
+    private String getRecord() {
         return user.getUsername() + " (#" + newId + ")";
     }
 }

@@ -23,20 +23,20 @@ public class DeleteUserCommand implements Command {
         deletedUser = receiver.getUser(id);
         passwordHash = receiver.getPasswordHash(id);
         receiver.deleteUser(id);
+        receiver.logAction(getAction(), getRecord());
     }
 
     @Override
     public void undo() {
         receiver.restoreUser(deletedUser, passwordHash);
+        receiver.logAction("Undo: " + getAction(), getRecord());
     }
 
-    @Override
-    public String getAction() {
+    private String getAction() {
         return "Delete user";
     }
 
-    @Override
-    public String getRecord() {
+    private String getRecord() {
         return deletedUser.getUsername() + " (#" + id + ")";
     }
 }

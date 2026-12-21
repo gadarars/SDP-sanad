@@ -1,5 +1,6 @@
 package com.sanad.model.event;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -25,6 +26,17 @@ public interface EventState {
     void cancel();
 
     void markAttendance();
+
+    /** Applies edited details; only a draft may change its capacity. */
+    void editDetails(String name, LocalDate date, String location, String category, int capacity);
+
+    /** Allows the event's announcement to be posted, or refuses it. */
+    void announce();
+
+    /** Readies the event for deletion: a running event is cancelled, a finished one is left as it is. */
+    void discard();
+
+    boolean isCancelled();
 
     /** The Events screen actions this state allows, so the screen can offer only those. */
     List<String> allowedActions();

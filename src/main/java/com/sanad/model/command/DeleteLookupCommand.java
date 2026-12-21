@@ -21,20 +21,20 @@ public class DeleteLookupCommand implements Command {
     public void execute() {
         deletedLookup = receiver.getLookup(id);
         receiver.deleteLookup(id);
+        receiver.logAction(getAction(), getRecord());
     }
 
     @Override
     public void undo() {
         receiver.restoreLookup(deletedLookup);
+        receiver.logAction("Undo: " + getAction(), getRecord());
     }
 
-    @Override
-    public String getAction() {
+    private String getAction() {
         return "Delete lookup value";
     }
 
-    @Override
-    public String getRecord() {
+    private String getRecord() {
         return deletedLookup.getKind() + " / " + deletedLookup.getName() + " (#" + id + ")";
     }
 }

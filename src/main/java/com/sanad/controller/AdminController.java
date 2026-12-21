@@ -13,7 +13,7 @@ public class AdminController {
 
     private static final int LATEST = 10;
 
-    private final AdminService service = new AdminServiceProxy(new RealAdminService());
+    private final AdminService service = new AdminServiceProxy();
     private final DonationController donations = new DonationController();
 
     public BigDecimal donatedThisMonth() {

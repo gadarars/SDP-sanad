@@ -1,5 +1,6 @@
 package com.sanad.model.event;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -45,6 +46,26 @@ public class CompletedState implements EventState {
     @Override
     public void markAttendance() {
         // attendance is allowed; the event stays completed
+    }
+
+    @Override
+    public void editDetails(String name, LocalDate date, String location, String category, int capacity) {
+        throw new IllegalStateException(event.getName() + " is already completed and cannot be edited");
+    }
+
+    @Override
+    public void announce() {
+        throw new IllegalStateException(event.getName() + " is completed and cannot be announced");
+    }
+
+    @Override
+    public void discard() {
+        // a completed event is deleted as it is
+    }
+
+    @Override
+    public boolean isCancelled() {
+        return false;
     }
 
     @Override

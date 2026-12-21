@@ -21,20 +21,20 @@ public class EditLookupCommand implements Command {
     public void execute() {
         oldLookup = receiver.getLookup(lookup.getId());
         receiver.updateLookup(lookup);
+        receiver.logAction(getAction(), getRecord());
     }
 
     @Override
     public void undo() {
         receiver.updateLookup(oldLookup);
+        receiver.logAction("Undo: " + getAction(), getRecord());
     }
 
-    @Override
-    public String getAction() {
+    private String getAction() {
         return "Edit lookup value";
     }
 
-    @Override
-    public String getRecord() {
+    private String getRecord() {
         return lookup.getKind() + " / " + lookup.getName() + " (#" + lookup.getId() + ")";
     }
 }

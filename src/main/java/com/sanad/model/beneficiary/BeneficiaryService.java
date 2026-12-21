@@ -1,10 +1,12 @@
 package com.sanad.model.beneficiary;
 
 /**
- * PROXY PATTERN (Subject): the staff-only operations on beneficiaries.
+ * PROXY PATTERN (Subject): the protected operations on beneficiaries.
  */
 public interface BeneficiaryService {
     void addBeneficiary(Beneficiary b);
+
+    void updateBeneficiary(Beneficiary b);
 
     void deleteBeneficiary(int id);
 

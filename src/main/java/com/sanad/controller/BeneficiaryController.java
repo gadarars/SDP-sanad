@@ -8,7 +8,6 @@ import com.sanad.model.beneficiary.BeneficiaryService;
 import com.sanad.model.beneficiary.BeneficiaryServiceProxy;
 import com.sanad.model.beneficiary.Distribution;
 import com.sanad.model.beneficiary.DistributionRepository;
-import com.sanad.model.beneficiary.RealBeneficiaryService;
 import com.sanad.model.user.User;
 import com.sanad.model.user.UserRepository;
 import com.sanad.model.user.UserType;
@@ -33,8 +32,8 @@ public class BeneficiaryController {
 
     private final LookupController lookups = new LookupController();
 
-    /** PROXY: staff-only operations go through the proxy, which checks who is logged in. */
-    private final BeneficiaryService service = new BeneficiaryServiceProxy(new RealBeneficiaryService());
+    /** PROXY: protected operations go through the proxy, which checks who is logged in. */
+    private final BeneficiaryService service = new BeneficiaryServiceProxy();
 
     /** Staff see every beneficiary; a beneficiary sees only their own record. */
     public List<Beneficiary> getAll() {
@@ -60,12 +59,9 @@ public class BeneficiaryController {
         uniqueUser(() -> service.addBeneficiary(b));
     }
 
-    /** A beneficiary may update their own record but stays linked to their own account. */
     public void update(int id, String name, String need, String contact, Integer userId) {
-        Beneficiary stored = find(id);
-        Integer linked = canEdit() ? userId : stored.getUserId();
-        Beneficiary b = validated(id, name, need, contact, linked);
-        uniqueUser(() -> repo().update(b));
+        Beneficiary b = validated(id, name, need, contact, userId);
+        uniqueUser(() -> service.updateBeneficiary(b));
     }
 
     public void delete(int id) {

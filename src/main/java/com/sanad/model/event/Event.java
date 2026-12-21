@@ -19,6 +19,7 @@ public class Event implements Subject {
     private int capacity;
     private int registered;
     private final List<Observer> observers = new ArrayList<>();
+    private boolean changed;
 
     private final EventState draftState;
     private final EventState openState;
@@ -114,14 +115,33 @@ public class Event implements Subject {
     }
 
     /**
-     * Moves the event to Cancelled; the caller saves it, then notifies the observers.
+     * Moves the event to Cancelled; the caller saves it, then calls {@link #statusChanged()}.
      */
     public void cancel() {
         state.cancel();
+        setChanged();
     }
 
     public void markAttendance() {
         state.markAttendance();
+    }
+
+    /**
+     * Applies the edited details; the caller saves them, then calls {@link #detailsChanged()}.
+     */
+    public void editDetails(String name, LocalDate date, String location, String category, int capacity) {
+        state.editDetails(name, date, location, category, capacity);
+    }
+
+    public void announce() {
+        state.announce();
+    }
+
+    /**
+     * Cancels a running event that is about to be deleted; the caller then calls {@link #statusChanged()}.
+     */
+    public void discard() {
+        state.discard();
     }
 
     void setState(EventState state) {
@@ -170,34 +190,38 @@ public class Event implements Subject {
         observers.remove(o);
     }
 
+    /**
+     * Tells the observers only if the event was cancelled or its name, date or location changed since they were last told.
+     */
     @Override
     public void notifyObservers() {
-        for (Observer o : observers) o.update(name, date, location, state == cancelledState);
+        if (!changed) return;
+        for (Observer o : observers) o.update(name, date, location, state.isCancelled());
+        changed = false;
+    }
+
+    private void setChanged() {
+        changed = true;
     }
 
     public void detailsChanged() {
         notifyObservers();
     }
 
-    /**
-     * Observers hear about a change only when the name, date or location changed.
-     */
-    public void setDetails(String name, LocalDate date, String location, String category) {
-        boolean changed = !Objects.equals(this.name, name) || !Objects.equals(this.date, date)
-                || !Objects.equals(this.location, location);
+    public void statusChanged() {
+        notifyObservers();
+    }
+
+    void setDetails(String name, LocalDate date, String location, String category) {
+        if (!Objects.equals(this.name, name) || !Objects.equals(this.date, date)
+                || !Objects.equals(this.location, location)) setChanged();
         this.name = name;
         this.date = date;
         this.location = location;
         this.category = category;
-        if (changed) detailsChanged();
     }
 
-    /**
-     * Capacity is set while the event is a draft, before anyone can register.
-     */
-    public void setCapacity(int capacity) {
-        if (capacity != this.capacity && state != draftState)
-            throw new IllegalStateException("Capacity can only change while " + name + " is a draft");
+    void setCapacity(int capacity) {
         this.capacity = capacity;
     }
 }

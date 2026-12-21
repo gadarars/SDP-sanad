@@ -1,5 +1,6 @@
 package com.sanad.model.event;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -45,6 +46,28 @@ public class ClosedState implements EventState {
     @Override
     public void markAttendance() {
         // attendance is allowed; the event stays closed
+    }
+
+    @Override
+    public void editDetails(String name, LocalDate date, String location, String category, int capacity) {
+        if (capacity != event.getCapacity())
+            throw new IllegalStateException("Capacity can only change while " + event.getName() + " is a draft");
+        event.setDetails(name, date, location, category);
+    }
+
+    @Override
+    public void announce() {
+        // the announcement may go out
+    }
+
+    @Override
+    public void discard() {
+        event.cancel();
+    }
+
+    @Override
+    public boolean isCancelled() {
+        return false;
     }
 
     @Override

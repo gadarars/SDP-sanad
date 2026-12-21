@@ -11,13 +11,21 @@ import java.util.List;
 
 /**
  * PROXY PATTERN (Protection Proxy).
- * Checks the type of the logged-in user, then passes the call to the real service.
+ * Creates the real service, checks the type of the logged-in user, then passes the call to it.
  */
 public class AdminServiceProxy implements AdminService {
     private final AdminService realService;
 
-    public AdminServiceProxy(AdminService realService) {
-        this.realService = realService;
+    public AdminServiceProxy() {
+        this.realService = new RealAdminService();
+    }
+
+    /**
+     * Admins see every user; anyone else sees only their own account.
+     */
+    @Override
+    public List<User> listUsers() {
+        return isAdmin() ? realService.listUsers() : List.of(realService.getUser(me().getId()));
     }
 
     @Override
@@ -107,6 +115,12 @@ public class AdminServiceProxy implements AdminService {
     }
 
     @Override
+    public void logAction(String action, String record) {
+        requireLoggedIn();
+        realService.logAction(action, record);
+    }
+
+    @Override
     public List<AuditEntry> getLatestActions(int count) {
         requireAdmin();
         return realService.getLatestActions(count);
@@ -142,6 +156,10 @@ public class AdminServiceProxy implements AdminService {
 
     private static boolean isAdmin() {
         return me().getType() == UserType.ADMIN;
+    }
+
+    private static void requireLoggedIn() {
+        if (me() == null) throw new IllegalArgumentException("Log in first");
     }
 
     private static void requireAdmin() {

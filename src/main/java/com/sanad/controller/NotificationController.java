@@ -10,6 +10,7 @@ import com.sanad.model.notification.EmailSender;
 import com.sanad.model.notification.Notification;
 import com.sanad.model.notification.NotificationRepository;
 import com.sanad.model.notification.NotificationSender;
+import com.sanad.model.notification.Notifier;
 import com.sanad.model.notification.RecipientGroup;
 import com.sanad.model.notification.RecipientGroup.Kind;
 import com.sanad.model.notification.SmsSender;
@@ -22,7 +23,7 @@ import java.util.List;
 
 /**
  * CONTROLLER: the notifications that were sent, bulk messages to a recipient group, and event reminders.
- * STRATEGY: each recipient is sent to through the NotificationSender that fits their contact details.
+ * STRATEGY PATTERN (Client): picks the concrete NotificationSender for each recipient and hands it to a Notifier.
  */
 public class NotificationController {
 
@@ -60,9 +61,10 @@ public class NotificationController {
         if (message == null || message.isBlank()) throw new IllegalArgumentException("Write a message");
         String text = message.strip();
         if (text.length() > MAX_MESSAGE) throw new IllegalArgumentException("Message must be at most " + MAX_MESSAGE + " characters");
+        Notifier notifier = new Notifier(new EmailSender());
         int sent = 0, skipped = 0;
         for (User u : getMembers(group)) {
-            if (deliver(u, text)) sent++;
+            if (deliver(notifier, u, text)) sent++;
             else skipped++;
         }
         return summary("Message sent to", sent, skipped);
@@ -73,11 +75,12 @@ public class NotificationController {
         Session.getInstance().requireManager();
         if (days < 0 || days > MAX_REMINDER_DAYS)
             throw new IllegalArgumentException("Days must be between 0 and " + MAX_REMINDER_DAYS);
+        Notifier notifier = new Notifier(new EmailSender());
         int sent = 0, skipped = 0;
         for (Registration r : registrations().findDueReminders(days)) {
             User u = users().findById(r.getUserId()).orElseThrow();
             // a skipped attendee stays un-reminded, so adding contact details later still gets them the reminder
-            if (deliver(u, "Reminder: " + r.getEventName() + " is on " + r.getEventDate())) {
+            if (deliver(notifier, u, "Reminder: " + r.getEventName() + " is on " + r.getEventDate())) {
                 registrations().markReminded(r.getId());
                 sent++;
             } else skipped++;
@@ -90,10 +93,12 @@ public class NotificationController {
         return has(u.getEmail()) ? new EmailSender() : has(u.getPhone()) ? new SmsSender() : null;
     }
 
-    private static boolean deliver(User u, String message) {
+    /** Swaps the notifier to the recipient's channel and sends; false when the user has no email or phone. */
+    private static boolean deliver(Notifier notifier, User u, String message) {
         NotificationSender sender = senderFor(u);
         if (sender == null) return false;
-        sender.send(u, message);
+        notifier.setSender(sender);
+        notifier.send(u, message);
         return true;
     }
 
