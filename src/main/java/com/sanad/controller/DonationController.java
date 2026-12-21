@@ -46,9 +46,9 @@ public class DonationController {
                 .toList();
     }
 
-    /** Total given across {@code donations}, add-ons included. */
+    /** Total given across {@code donations}, add-ons included; refunded donations and bounced cheques do not count. */
     public BigDecimal total(List<Donation> donations) {
-        return donations.stream().map(d -> decorate(d).cost()).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return received(donations).stream().map(d -> decorate(d).cost()).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     /** Users with the DONOR role; a donor can only pick themselves. */
@@ -143,7 +143,7 @@ public class DonationController {
         return new DonationReceipt(d, decorate(d), latest);
     }
 
-    /** TEMPLATE METHOD: the donor's donations recorded in {@code year}, with the total. */
+    /** TEMPLATE METHOD: the donor's donations recorded in {@code year} and not refunded or bounced, with the total. */
     public TaxDocument taxDocument(Donation d, String year) {
         int y;
         try {
@@ -152,9 +152,15 @@ public class DonationController {
             throw new IllegalArgumentException("Year must be a number");
         }
         Set<Integer> inYear = repo().findInYear(y).stream().map(Donation::getId).collect(Collectors.toSet());
-        List<Donation> donations = getHistory(d).stream().filter(x -> inYear.contains(x.getId())).toList();
-        if (donations.isEmpty()) throw new IllegalArgumentException(d.getDonorName() + " has no donations recorded in " + y);
+        List<Donation> donations = received(getHistory(d)).stream().filter(x -> inYear.contains(x.getId())).toList();
+        if (donations.isEmpty()) throw new IllegalArgumentException(d.getDonorName() + " has no donations to declare in " + y);
         return new TaxDocument(d.getDonorName(), y, donations);
+    }
+
+    /** Leaves out donations that were refunded or whose cheque bounced. */
+    private static List<Donation> received(List<Donation> donations) {
+        Set<Integer> unreceived = paymentRepo().findUnreceivedDonationIds();
+        return donations.stream().filter(d -> !unreceived.contains(d.getId())).toList();
     }
 
     /**

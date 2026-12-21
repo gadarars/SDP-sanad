@@ -7,6 +7,7 @@ import org.jdbi.v3.sqlobject.statement.SqlUpdate;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /** MODEL: database access for payments. Payments are never deleted, only refunded. */
 @RegisterConstructorMapper(Payment.class)
@@ -38,6 +39,10 @@ public interface PaymentRepository {
     /** The donation's payments, newest first. */
     @SqlQuery(SELECT + "WHERE p.donation_id = :donationId ORDER BY p.id DESC")
     List<Payment> findByDonation(int donationId);
+
+    /** Donations whose money was given back or never arrived: refunded, or paid by a cheque that bounced. */
+    @SqlQuery("SELECT donation_id FROM payments WHERE donation_id IS NOT NULL AND status IN ('REFUNDED', 'FAILED')")
+    Set<Integer> findUnreceivedDonationIds();
 
     @SqlUpdate("UPDATE payments SET status = :status WHERE id = :id")
     void updateStatus(int id, PaymentStatus status);

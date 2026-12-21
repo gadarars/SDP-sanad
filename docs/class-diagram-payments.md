@@ -140,6 +140,7 @@ classDiagram
         +findByUserId(int) List~Payment~
         +findById(int) Optional~Payment~
         +findByDonation(int) List~Payment~
+        +findUnreceivedDonationIds() Set~Integer~
         +updateStatus(int, PaymentStatus)
         +refund(int, String)
     }
@@ -164,6 +165,9 @@ classDiagram
         +add(Integer, String, BigDecimal, DonationMethod, List~AddOn~, PaymentInput)
         +update(int, Integer, String, BigDecimal, DonationMethod, List~AddOn~, PaymentInput)
         +delete(int)
+        +total(List~Donation~) BigDecimal
+        +taxDocument(Donation, String) TaxDocument
+        -received(List~Donation~)$ List~Donation~
         +receipt(Donation) DonationReceipt
         -saveWithPayment(Payment, ToIntFunction~Handle~)$
     }
@@ -212,4 +216,5 @@ classDiagram
 
 Only a card's last 4 digits are stored; the full number, CVV and wallet PIN live only in `PaymentDetails`, which is
 never saved. An in-kind donation's `pay()` returns null, so it records no payment. A cheque starts `PENDING` and staff
-mark it cleared (`PAID`) or bounced (`FAILED`).
+mark it cleared (`PAID`) or bounced (`FAILED`). Refunded donations and bounced cheques are left out of the donation
+totals and the tax document.
