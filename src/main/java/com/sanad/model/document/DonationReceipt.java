@@ -2,20 +2,24 @@ package com.sanad.model.document;
 
 import com.sanad.model.donation.Donation;
 import com.sanad.model.donation.DonationComponent;
+import com.sanad.model.payment.Payment;
 
 /**
- * TEMPLATE METHOD PATTERN (Concrete Class): the receipt for one donation and its add-ons.
+ * TEMPLATE METHOD PATTERN (Concrete Class): the receipt for one donation, its add-ons and its payment.
  */
 public class DonationReceipt extends GeneratedDocument {
     private final Donation donation;
     private final DonationComponent total;
+    private final Payment payment;
 
     /**
-     * {@code total} is the donation wrapped in its add-ons.
+     * {@code total} is the donation wrapped in its add-ons; {@code payment} is its latest payment, or null when it has
+     * none (in-kind and older donations).
      */
-    public DonationReceipt(Donation donation, DonationComponent total) {
+    public DonationReceipt(Donation donation, DonationComponent total, Payment payment) {
         this.donation = donation;
         this.total = total;
+        this.payment = payment;
     }
 
     @Override
@@ -31,7 +35,7 @@ public class DonationReceipt extends GeneratedDocument {
                 + String.format("%-18s: EGP %,.2f%n", "Base Amount", donation.getAmount())
                 + String.format("%-18s: %s%n", "Details", total.getDescription())
                 + String.format("%-18s: EGP %,.2f%n%n", "Total Amount", total.cost())
-                + "Status: " + donation.performProcess() + "\n\n"
+                + "Status: " + (payment == null ? donation.performProcess() : payment.describe()) + "\n\n"
                 + "Thank you for your generosity!\n";
     }
 }
