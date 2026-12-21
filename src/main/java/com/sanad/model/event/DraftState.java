@@ -1,5 +1,6 @@
 package com.sanad.model.event;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -45,6 +46,27 @@ public class DraftState implements EventState {
     @Override
     public void markAttendance() {
         throw new IllegalStateException("Attendance can be marked only after registration for " + event.getName() + " closes");
+    }
+
+    @Override
+    public void editDetails(String name, LocalDate date, String location, String category, int capacity) {
+        event.setDetails(name, date, location, category);
+        event.setCapacity(capacity);
+    }
+
+    @Override
+    public void announce() {
+        // the announcement may go out before registration opens
+    }
+
+    @Override
+    public void discard() {
+        event.cancel();
+    }
+
+    @Override
+    public boolean isCancelled() {
+        return false;
     }
 
     @Override

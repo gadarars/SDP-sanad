@@ -4,7 +4,6 @@ import com.sanad.auth.Session;
 import com.sanad.db.DatabaseConnection;
 import com.sanad.model.event.Event;
 import com.sanad.model.event.EventRepository;
-import com.sanad.model.event.EventState;
 import com.sanad.model.social.FacebookAdapter;
 import com.sanad.model.social.FacebookClient;
 import com.sanad.model.social.SocialMediaPublisher;
@@ -40,8 +39,7 @@ public class SocialMediaController {
         if (event == null) throw new IllegalArgumentException("Pick the event to announce");
         if (platforms == null || platforms.isEmpty()) throw new IllegalArgumentException("Pick at least one platform");
         Event e = events().findById(event.getId()).orElseThrow(() -> new IllegalArgumentException("Event not found"));
-        if (!e.getAllowedActions().contains(EventState.CANCEL))
-            throw new IllegalStateException(e.getName() + " is " + e.getStatus().toLowerCase() + " and cannot be announced");
+        e.announce();
 
         String text = announcement(e);
         List<String> posted = new ArrayList<>(), failed = new ArrayList<>();
