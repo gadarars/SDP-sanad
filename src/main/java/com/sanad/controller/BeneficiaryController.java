@@ -2,12 +2,16 @@ package com.sanad.controller;
 
 import com.sanad.auth.Session;
 import com.sanad.db.DatabaseConnection;
+import com.sanad.model.beneficiary.Assessment;
+import com.sanad.model.beneficiary.AssessmentRepository;
 import com.sanad.model.beneficiary.Beneficiary;
 import com.sanad.model.beneficiary.BeneficiaryRepository;
 import com.sanad.model.beneficiary.BeneficiaryService;
 import com.sanad.model.beneficiary.BeneficiaryServiceProxy;
 import com.sanad.model.beneficiary.Distribution;
 import com.sanad.model.beneficiary.DistributionRepository;
+import com.sanad.model.beneficiary.Program;
+import com.sanad.model.beneficiary.ProgramRepository;
 import com.sanad.model.user.User;
 import com.sanad.model.user.UserRepository;
 import com.sanad.model.user.UserType;
@@ -73,17 +77,40 @@ public class BeneficiaryController {
         return distributions().findByBeneficiary(beneficiaryId);
     }
 
-    public void addDistribution(int beneficiaryId, String item, BigDecimal quantity, LocalDate givenOn) {
-        if (beneficiaryId <= 0) throw new IllegalArgumentException("Select a beneficiary first");
-        service.addDistribution(validatedDistribution(0, beneficiaryId, item, quantity, givenOn));
+    public List<Program> getPrograms() {
+        return programs().findAll();
     }
 
-    public void updateDistribution(int id, String item, BigDecimal quantity, LocalDate givenOn) {
-        service.updateDistribution(validatedDistribution(id, 0, item, quantity, givenOn));
+    /** {@code program} is optional. */
+    public void addDistribution(int beneficiaryId, Program program, String item, BigDecimal quantity, LocalDate givenOn) {
+        if (beneficiaryId <= 0) throw new IllegalArgumentException("Select a beneficiary first");
+        service.addDistribution(validatedDistribution(0, beneficiaryId, program, item, quantity, givenOn));
+    }
+
+    public void updateDistribution(int id, Program program, String item, BigDecimal quantity, LocalDate givenOn) {
+        service.updateDistribution(validatedDistribution(id, 0, program, item, quantity, givenOn));
     }
 
     public void deleteDistribution(int id) {
         service.deleteDistribution(id);
+    }
+
+    public List<Assessment> getAssessments(int beneficiaryId) {
+        find(beneficiaryId);
+        return assessments().findByBeneficiary(beneficiaryId);
+    }
+
+    public void addAssessment(int beneficiaryId, Program program, LocalDate assessedOn, Integer score, String notes) {
+        if (beneficiaryId <= 0) throw new IllegalArgumentException("Select a beneficiary first");
+        service.addAssessment(validatedAssessment(0, beneficiaryId, program, assessedOn, score, notes));
+    }
+
+    public void updateAssessment(int id, Program program, LocalDate assessedOn, Integer score, String notes) {
+        service.updateAssessment(validatedAssessment(id, 0, program, assessedOn, score, notes));
+    }
+
+    public void deleteAssessment(int id) {
+        service.deleteAssessment(id);
     }
 
     private Beneficiary find(int id) {
@@ -116,8 +143,19 @@ public class BeneficiaryController {
         }
     }
 
-    private static Distribution validatedDistribution(int id, int beneficiaryId, String item, BigDecimal quantity,
-                                                      LocalDate givenOn) {
+    private static Assessment validatedAssessment(int id, int beneficiaryId, Program program, LocalDate assessedOn,
+                                                  Integer score, String notes) {
+        if (program == null) throw new IllegalArgumentException("Program is required");
+        if (assessedOn == null) throw new IllegalArgumentException("Date is required");
+        if (assessedOn.isAfter(LocalDate.now())) throw new IllegalArgumentException("Date cannot be in the future");
+        if (score == null || score < 1 || score > 5) throw new IllegalArgumentException("Score must be from 1 to 5");
+        String notesText = notes == null || notes.isBlank() ? null : notes.strip();
+        if (notesText != null && notesText.length() > 255) throw new IllegalArgumentException("Notes must be at most 255 characters");
+        return new Assessment(id, beneficiaryId, program.getId(), program.getName(), assessedOn, score, notesText);
+    }
+
+    private static Distribution validatedDistribution(int id, int beneficiaryId, Program program, String item,
+                                                      BigDecimal quantity, LocalDate givenOn) {
         if (item == null || item.isBlank()) throw new IllegalArgumentException("What was given is required");
         if (item.strip().length() > 255) throw new IllegalArgumentException("What was given must be at most 255 characters");
         if (quantity == null) throw new IllegalArgumentException("How much is required");
@@ -127,7 +165,8 @@ public class BeneficiaryController {
         if (quantity.compareTo(MAX_QUANTITY) > 0) throw new IllegalArgumentException("How much must be at most 99,999,999.99");
         if (givenOn == null) throw new IllegalArgumentException("Date is required");
         if (givenOn.isAfter(LocalDate.now())) throw new IllegalArgumentException("Date cannot be in the future");
-        return new Distribution(id, beneficiaryId, item.strip(), quantity, givenOn);
+        return new Distribution(id, beneficiaryId, program == null ? null : program.getId(),
+                program == null ? null : program.getName(), item.strip(), quantity, givenOn);
     }
 
     private static BeneficiaryRepository repo() {
@@ -136,6 +175,14 @@ public class BeneficiaryController {
 
     private static DistributionRepository distributions() {
         return DatabaseConnection.getInstance().getJdbi().onDemand(DistributionRepository.class);
+    }
+
+    private static ProgramRepository programs() {
+        return DatabaseConnection.getInstance().getJdbi().onDemand(ProgramRepository.class);
+    }
+
+    private static AssessmentRepository assessments() {
+        return DatabaseConnection.getInstance().getJdbi().onDemand(AssessmentRepository.class);
     }
 
     private static UserRepository userRepo() {
