@@ -4,26 +4,29 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * MODEL: a volunteer assigned to an event.
+ * MODEL: a volunteer assigned to an event or to a task.
  */
 public class Assignment {
     private int id;
     private int volunteerId;
     private String volunteerName;
-    private int eventId;
-    private String eventName;
-    private LocalDate eventDate;
+    private Integer eventId;
+    private Integer taskId;
+    private String activity;
+    private LocalDate date;
     private String skill;
     private BigDecimal hours;
 
-    public Assignment(int id, int volunteerId, String volunteerName, int eventId, String eventName, LocalDate eventDate,
-                      String skill, BigDecimal hours) {
+    /** One of {@code eventId} and {@code taskId} is set; {@code activity} is the event's name or the task's title. */
+    public Assignment(int id, int volunteerId, String volunteerName, Integer eventId, Integer taskId, String activity,
+                      LocalDate date, String skill, BigDecimal hours) {
         this.id = id;
         this.volunteerId = volunteerId;
         this.volunteerName = volunteerName;
         this.eventId = eventId;
-        this.eventName = eventName;
-        this.eventDate = eventDate;
+        this.taskId = taskId;
+        this.activity = activity;
+        this.date = date;
         this.skill = skill;
         this.hours = hours;
     }
@@ -40,16 +43,20 @@ public class Assignment {
         return volunteerName;
     }
 
-    public int getEventId() {
+    public Integer getEventId() {
         return eventId;
     }
 
-    public String getEventName() {
-        return eventName;
+    public Integer getTaskId() {
+        return taskId;
     }
 
-    public LocalDate getEventDate() {
-        return eventDate;
+    public String getActivity() {
+        return activity;
+    }
+
+    public LocalDate getDate() {
+        return date;
     }
 
     public String getSkill() {

@@ -17,7 +17,7 @@ public class HourLogView extends CrudView<HourLog> {
     private final HourLogController controller = new HourLogController();
     private final AssignmentController assignments = new AssignmentController();
     private final ComboBox<Assignment> assignmentBox = ViewUtil.picker(
-            a -> a.getVolunteerName() + " at " + a.getEventName() + " (" + a.getEventDate() + ")");
+            a -> a.getVolunteerName() + " at " + a.getActivity() + " (" + a.getDate() + ")");
     private final TextField hoursF = new TextField();
 
     public HourLogView() {
@@ -25,7 +25,7 @@ public class HourLogView extends CrudView<HourLog> {
         hoursF.setPromptText("0");
 
         table.getColumns().addAll(ViewUtil.<HourLog>idCol(), ViewUtil.<HourLog>col("Volunteer", "volunteerName"),
-                ViewUtil.<HourLog>col("Event", "eventName"), ViewUtil.<HourLog>col("Date", "eventDate"),
+                ViewUtil.<HourLog>col("Event or task", "activity"), ViewUtil.<HourLog>col("Date", "date"),
                 ViewUtil.<HourLog>numberCol("Hours", "hours", "%,.2f"));
 
         build(ViewUtil.field("Assignment", assignmentBox), ViewUtil.field("Hours", hoursF));
@@ -67,6 +67,6 @@ public class HourLogView extends CrudView<HourLog> {
 
     @Override
     protected String describe(HourLog h) {
-        return ViewUtil.plain(h.getHours()) + " hours of " + h.getVolunteerName() + " at " + h.getEventName();
+        return ViewUtil.plain(h.getHours()) + " hours of " + h.getVolunteerName() + " at " + h.getActivity();
     }
 }

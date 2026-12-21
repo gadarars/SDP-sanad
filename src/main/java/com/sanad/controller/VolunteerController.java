@@ -22,6 +22,7 @@ import java.util.stream.Collectors;
 public class VolunteerController {
 
     private static final String SKILL_KIND = "VOLUNTEER_SKILL";
+    private static final String CATEGORY_KIND = "EVENT_CATEGORY";
     private static final int DUPLICATE_KEY = 1062;
 
     private final LookupController lookups = new LookupController();
@@ -39,14 +40,19 @@ public class VolunteerController {
 
     public List<String> getSkills() { return lookups.getNames(SKILL_KIND); }
 
-    public void add(String name, User user, List<String> skills, Collection<DayOfWeek> days) {
-        Volunteer v = validated(0, name, user, skills, days);
+    public List<String> getCategories() { return lookups.getNames(CATEGORY_KIND); }
+
+    /** {@code taskTypes} are the skills of the tasks the volunteer prefers. */
+    public void add(String name, User user, List<String> skills, Collection<DayOfWeek> days, List<String> categories,
+                    List<String> taskTypes) {
+        Volunteer v = validated(0, name, user, skills, days, categories, taskTypes);
         uniqueUser(user, () -> repo().add(v));
     }
 
-    public void update(int id, String name, User user, List<String> skills, Collection<DayOfWeek> days) {
+    public void update(int id, String name, User user, List<String> skills, Collection<DayOfWeek> days,
+                       List<String> categories, List<String> taskTypes) {
         find(id);
-        Volunteer v = validated(id, name, user, skills, days);
+        Volunteer v = validated(id, name, user, skills, days, categories, taskTypes);
         uniqueUser(user, () -> repo().update(v));
     }
 
@@ -62,22 +68,30 @@ public class VolunteerController {
         return new VolunteerCertificate(v, assignments().findByVolunteer(volunteerId));
     }
 
-    private Volunteer validated(int id, String name, User user, List<String> skills, Collection<DayOfWeek> days) {
+    private Volunteer validated(int id, String name, User user, List<String> skills, Collection<DayOfWeek> days,
+                                List<String> categories, List<String> taskTypes) {
         if (name == null || name.isBlank()) throw new IllegalArgumentException("Name is required");
         if (name.strip().length() > 255) throw new IllegalArgumentException("Name must be at most 255 characters");
         if (user == null) throw new IllegalArgumentException("Pick the user this volunteer logs in as");
         Session.getInstance().requireOwner(user.getId());
         boolean isVolunteer = users().findById(user.getId()).map(u -> u.getType() == UserType.VOLUNTEER).orElse(false);
         if (!isVolunteer) throw new IllegalArgumentException("User " + user.getUsername() + " is not a volunteer user");
-        List<String> known = getSkills();
-        for (String skill : skills) {
-            if (!known.contains(skill)) throw new IllegalArgumentException("Unknown skill " + skill);
-        }
-        String skillText = skills.isEmpty() ? null : known.stream().filter(skills::contains).collect(Collectors.joining(","));
-        if (skillText != null && skillText.length() > 255) throw new IllegalArgumentException("Too many skills");
+        List<String> knownSkills = getSkills();
+        String skillText = csv(skills, knownSkills, "skill");
         String dayText = days.isEmpty() ? null
                 : EnumSet.copyOf(days).stream().map(DayOfWeek::name).collect(Collectors.joining(","));
-        return new Volunteer(id, user.getId(), user.getUsername(), name.strip(), skillText, dayText, null);
+        return new Volunteer(id, user.getId(), user.getUsername(), name.strip(), skillText, dayText,
+                csv(categories, getCategories(), "event category"), csv(taskTypes, knownSkills, "task type"), null);
+    }
+
+    /** The picked lookup names in lookup order, comma-separated; null when none are picked. */
+    private static String csv(List<String> picked, List<String> known, String what) {
+        for (String name : picked) {
+            if (!known.contains(name)) throw new IllegalArgumentException("Unknown " + what + " " + name);
+        }
+        String text = picked.isEmpty() ? null : known.stream().filter(picked::contains).collect(Collectors.joining(","));
+        if (text != null && text.length() > 255) throw new IllegalArgumentException("Too many " + what + "s");
+        return text;
     }
 
     private static Volunteer find(int id) {

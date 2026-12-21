@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * TEMPLATE METHOD PATTERN (Concrete Class): a signed certificate of a volunteer's hours, event by event.
+ * TEMPLATE METHOD PATTERN (Concrete Class): a signed certificate of a volunteer's hours, event by event and task by task.
  */
 public class VolunteerCertificate extends GeneratedDocument {
     private final Volunteer volunteer;
@@ -34,7 +34,7 @@ public class VolunteerCertificate extends GeneratedDocument {
                 .append("has given ").append(plain(volunteer.getTotalHours())).append(" hours of volunteer service:\n\n");
         for (Assignment a : assignments) {
             if (a.getHours().signum() > 0)
-                text.append(String.format("    %-10s  %-30s  %6s h%n", Objects.toString(a.getEventDate(), ""), a.getEventName(),
+                text.append(String.format("    %-10s  %-30s  %6s h%n", Objects.toString(a.getDate(), ""), a.getActivity(),
                         plain(a.getHours())));
         }
         return text.append("\nIssued on ").append(LocalDate.now().format(DateTimeFormatter.ofPattern("d MMMM yyyy")))

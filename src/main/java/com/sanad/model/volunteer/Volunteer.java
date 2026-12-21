@@ -18,19 +18,23 @@ public class Volunteer {
     private String name;
     private String skills;
     private String availableDays;
+    private String preferredCategories;
+    private String preferredTaskTypes;
     private BigDecimal totalHours;
 
     /**
-     * {@code skills} and {@code availableDays} are comma-separated, e.g. "TEACHING,FIRST_AID".
+     * {@code skills}, {@code availableDays} and the preferences are comma-separated, e.g. "TEACHING,FIRST_AID".
      */
     public Volunteer(int id, Integer userId, String username, String name, String skills, String availableDays,
-                     BigDecimal totalHours) {
+                     String preferredCategories, String preferredTaskTypes, BigDecimal totalHours) {
         this.id = id;
         this.userId = userId;
         this.username = username;
         this.name = name;
         this.skills = skills;
         this.availableDays = availableDays;
+        this.preferredCategories = preferredCategories;
+        this.preferredTaskTypes = preferredTaskTypes;
         this.totalHours = totalHours;
     }
 
@@ -58,8 +62,32 @@ public class Volunteer {
         return availableDays;
     }
 
+    public String getPreferredCategories() {
+        return preferredCategories;
+    }
+
+    public String getPreferredTaskTypes() {
+        return preferredTaskTypes;
+    }
+
     public BigDecimal getTotalHours() {
         return totalHours;
+    }
+
+    public List<String> preferredCategoryNames() {
+        return split(preferredCategories);
+    }
+
+    public List<String> preferredTaskTypeNames() {
+        return split(preferredTaskTypes);
+    }
+
+    public boolean prefersCategory(String category) {
+        return preferredCategoryNames().contains(category);
+    }
+
+    public boolean prefersTaskType(String skill) {
+        return preferredTaskTypeNames().contains(skill);
     }
 
     public List<String> skillNames() {

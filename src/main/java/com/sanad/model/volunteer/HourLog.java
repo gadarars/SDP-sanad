@@ -10,16 +10,16 @@ public class HourLog {
     private int id;
     private int assignmentId;
     private String volunteerName;
-    private String eventName;
-    private LocalDate eventDate;
+    private String activity;
+    private LocalDate date;
     private BigDecimal hours;
 
-    public HourLog(int id, int assignmentId, String volunteerName, String eventName, LocalDate eventDate, BigDecimal hours) {
+    public HourLog(int id, int assignmentId, String volunteerName, String activity, LocalDate date, BigDecimal hours) {
         this.id = id;
         this.assignmentId = assignmentId;
         this.volunteerName = volunteerName;
-        this.eventName = eventName;
-        this.eventDate = eventDate;
+        this.activity = activity;
+        this.date = date;
         this.hours = hours;
     }
 
@@ -35,12 +35,12 @@ public class HourLog {
         return volunteerName;
     }
 
-    public String getEventName() {
-        return eventName;
+    public String getActivity() {
+        return activity;
     }
 
-    public LocalDate getEventDate() {
-        return eventDate;
+    public LocalDate getDate() {
+        return date;
     }
 
     public BigDecimal getHours() {

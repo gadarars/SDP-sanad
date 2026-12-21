@@ -51,12 +51,12 @@ public class HourLogController {
     private HourLog validated(int id, Assignment a, BigDecimal hours) {
         if (a == null) throw new IllegalArgumentException("Assignment is required");
         if (!ownAssignmentIds().contains(a.getId())) throw new IllegalArgumentException("You can only log hours on your own assignments");
-        if (a.getEventDate() == null || a.getEventDate().isAfter(LocalDate.now()))
-            throw new IllegalArgumentException("Hours can be logged only on or after the event date");
+        if (a.getDate() == null || a.getDate().isAfter(LocalDate.now()))
+            throw new IllegalArgumentException("Hours can be logged only on or after the date of the event or task");
         if (hours.signum() <= 0) throw new IllegalArgumentException("Hours must be positive");
         if (hours.stripTrailingZeros().scale() > 2) throw new IllegalArgumentException("Hours can have at most 2 decimal places");
         if (hours.compareTo(MAX_HOURS) > 0) throw new IllegalArgumentException("Hours must be at most 24 per log");
-        return new HourLog(id, a.getId(), a.getVolunteerName(), a.getEventName(), a.getEventDate(), hours);
+        return new HourLog(id, a.getId(), a.getVolunteerName(), a.getActivity(), a.getDate(), hours);
     }
 
     private static HourLogRepository repo() {
