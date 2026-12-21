@@ -2,6 +2,8 @@ package com.sanad.controller;
 
 import com.sanad.auth.Session;
 import com.sanad.db.DatabaseConnection;
+import com.sanad.model.document.DonationReceipt;
+import com.sanad.model.document.TaxDocument;
 import com.sanad.model.donation.*;
 import com.sanad.model.user.User;
 import com.sanad.model.user.UserRepository;
@@ -10,6 +12,8 @@ import com.sanad.model.user.UserType;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** CONTROLLER: validates input from the view and calls the repository. */
 public class DonationController {
@@ -89,26 +93,23 @@ public class DonationController {
         return decorate(new Donation(0, null, "", amount, null, addOns));
     }
 
-    /** Printable receipt for a saved donation and its add-ons. */
-    public String generateReceipt(Donation d) {
-        DonationComponent total = decorate(d);
+    /** TEMPLATE METHOD: the receipt for a saved donation and its add-ons. */
+    public DonationReceipt receipt(Donation d) {
+        return new DonationReceipt(d, decorate(d));
+    }
 
-        StringBuilder sb = new StringBuilder();
-        sb.append("══════════════════════════════════════════════════\n");
-        sb.append("              SANAD CHARITY RECEIPT               \n");
-        sb.append("══════════════════════════════════════════════════\n\n");
-        sb.append(String.format("%-18s: #%d\n", "Receipt No", d.getId()));
-        sb.append(String.format("%-18s: %s\n", "Donor Name", d.getDonorName()));
-        sb.append(String.format("%-18s: %s\n", "Method", d.getDonationMethod().getLabel()));
-        sb.append(String.format("%-18s: EGP %,.2f\n", "Base Amount", d.getAmount()));
-        sb.append("──────────────────────────────────────────────────\n");
-        sb.append(String.format("%-18s: %s\n", "Details", total.getDescription()));
-        sb.append(String.format("%-18s: EGP %,.2f\n", "Total Amount", total.cost()));
-        sb.append("──────────────────────────────────────────────────\n\n");
-        sb.append("Status: ").append(d.performProcess()).append("\n\n");
-        sb.append("         Thank you for your generosity!           \n");
-        sb.append("══════════════════════════════════════════════════\n");
-        return sb.toString();
+    /** TEMPLATE METHOD: the donor's donations recorded in {@code year}, with the total. */
+    public TaxDocument taxDocument(Donation d, String year) {
+        int y;
+        try {
+            y = Integer.parseInt(year.strip());
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException("Year must be a number");
+        }
+        Set<Integer> inYear = repo().findInYear(y).stream().map(Donation::getId).collect(Collectors.toSet());
+        List<Donation> donations = getHistory(d).stream().filter(x -> inYear.contains(x.getId())).toList();
+        if (donations.isEmpty()) throw new IllegalArgumentException(d.getDonorName() + " has no donations recorded in " + y);
+        return new TaxDocument(d.getDonorName(), y, donations);
     }
 
     /** A donor's donations are always linked to their own account. */
