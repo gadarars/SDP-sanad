@@ -1,5 +1,6 @@
 package com.sanad.model.event;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -27,8 +28,8 @@ public interface EventState {
 
     void markAttendance();
 
-    /** Applies edited details; only a draft may change its capacity. */
-    void editDetails(String name, LocalDate date, String location, String category, int capacity);
+    /** Applies edited details; only a draft may change its capacity and ticket price. */
+    void editDetails(String name, LocalDate date, String location, String category, int capacity, BigDecimal ticketPrice);
 
     /** Allows the event's announcement to be posted, or refuses it. */
     void announce();

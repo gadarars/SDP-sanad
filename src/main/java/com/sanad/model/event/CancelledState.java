@@ -1,5 +1,6 @@
 package com.sanad.model.event;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -49,7 +50,8 @@ public class CancelledState implements EventState {
     }
 
     @Override
-    public void editDetails(String name, LocalDate date, String location, String category, int capacity) {
+    public void editDetails(String name, LocalDate date, String location, String category, int capacity,
+                            BigDecimal ticketPrice) {
         throw new IllegalStateException(event.getName() + " is cancelled and cannot be edited");
     }
 

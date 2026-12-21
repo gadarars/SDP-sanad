@@ -5,19 +5,22 @@ import com.sanad.model.user.UserMapper;
 import org.jdbi.v3.sqlobject.config.RegisterConstructorMapper;
 import org.jdbi.v3.sqlobject.config.RegisterRowMapper;
 import org.jdbi.v3.sqlobject.customizer.BindBean;
+import org.jdbi.v3.sqlobject.statement.GetGeneratedKeys;
 import org.jdbi.v3.sqlobject.statement.SqlQuery;
 import org.jdbi.v3.sqlobject.statement.SqlUpdate;
 import java.util.List;
+import java.util.Optional;
 
 /** MODEL: database access (CRUD) for event registrations. */
 @RegisterConstructorMapper(Registration.class)
 public interface RegistrationRepository {
 
-    String SELECT = "SELECT r.id, r.event_id, e.name AS event_name, e.date AS event_date, r.user_id, u.username, r.attended "
+    String SELECT = "SELECT r.id, r.event_id, e.name AS event_name, e.date AS event_date, r.user_id, u.username, r.attended, r.ticket_code "
             + "FROM event_registrations r JOIN events e ON e.id = r.event_id JOIN users u ON u.id = r.user_id ";
 
-    @SqlUpdate("INSERT INTO event_registrations(event_id, user_id) VALUES(:eventId, :userId)")
-    void add(@BindBean Registration r);
+    @SqlUpdate("INSERT INTO event_registrations(event_id, user_id, ticket_code) VALUES(:eventId, :userId, :ticketCode)")
+    @GetGeneratedKeys
+    int add(@BindBean Registration r);
 
     @SqlQuery(SELECT + "ORDER BY e.date, e.name, u.username")
     List<Registration> findAll();
@@ -34,6 +37,9 @@ public interface RegistrationRepository {
     @SqlUpdate("UPDATE event_registrations SET attended = (attended AND event_id = :eventId AND user_id = :userId), "
             + "reminded = (reminded AND event_id = :eventId AND user_id = :userId), event_id=:eventId, user_id=:userId WHERE id=:id")
     void update(@BindBean Registration r);
+
+    @SqlQuery(SELECT + "WHERE r.ticket_code = :code")
+    Optional<Registration> findByTicketCode(String code);
 
     @SqlUpdate("UPDATE event_registrations SET attended = TRUE WHERE id=:id")
     void markAttended(int id);

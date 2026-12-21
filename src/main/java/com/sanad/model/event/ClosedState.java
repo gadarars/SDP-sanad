@@ -1,5 +1,6 @@
 package com.sanad.model.event;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -49,9 +50,10 @@ public class ClosedState implements EventState {
     }
 
     @Override
-    public void editDetails(String name, LocalDate date, String location, String category, int capacity) {
-        if (capacity != event.getCapacity())
-            throw new IllegalStateException("Capacity can only change while " + event.getName() + " is a draft");
+    public void editDetails(String name, LocalDate date, String location, String category, int capacity,
+                            BigDecimal ticketPrice) {
+        if (!event.hasTerms(capacity, ticketPrice))
+            throw new IllegalStateException("Capacity and ticket price can only change while " + event.getName() + " is a draft");
         event.setDetails(name, date, location, category);
     }
 

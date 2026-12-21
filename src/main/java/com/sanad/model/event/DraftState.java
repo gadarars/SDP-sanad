@@ -1,5 +1,6 @@
 package com.sanad.model.event;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -49,9 +50,10 @@ public class DraftState implements EventState {
     }
 
     @Override
-    public void editDetails(String name, LocalDate date, String location, String category, int capacity) {
+    public void editDetails(String name, LocalDate date, String location, String category, int capacity,
+                            BigDecimal ticketPrice) {
         event.setDetails(name, date, location, category);
-        event.setCapacity(capacity);
+        event.setTerms(capacity, ticketPrice);
     }
 
     @Override

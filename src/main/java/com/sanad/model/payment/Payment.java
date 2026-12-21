@@ -85,6 +85,10 @@ public class Payment {
         return registrationId;
     }
 
+    public void setRegistrationId(Integer registrationId) {
+        this.registrationId = registrationId;
+    }
+
     /** The user who paid, from the donation or registration; null for a donor without an account. */
     public Integer getUserId() {
         return userId;

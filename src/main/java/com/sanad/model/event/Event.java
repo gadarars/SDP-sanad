@@ -1,5 +1,6 @@
 package com.sanad.model.event;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,6 +18,7 @@ public class Event implements Subject {
     private String location;
     private String category;
     private int capacity;
+    private BigDecimal ticketPrice;
     private int registered;
     private final List<Observer> observers = new ArrayList<>();
     private boolean changed;
@@ -31,15 +33,17 @@ public class Event implements Subject {
 
     /**
      * {@code status} is the stored state name, e.g. OPEN; a new event (null) starts as a draft.
+     * {@code ticketPrice} is null for a free event.
      */
     public Event(int id, String name, LocalDate date, String location, String category, String status,
-                 int capacity, int registered) {
+                 int capacity, BigDecimal ticketPrice, int registered) {
         this.id = id;
         this.name = name;
         this.date = date;
         this.location = location;
         this.category = category;
         this.capacity = capacity;
+        this.ticketPrice = ticketPrice;
         this.registered = registered;
 
         draftState = new DraftState(this);
@@ -75,6 +79,11 @@ public class Event implements Subject {
 
     public int getCapacity() {
         return capacity;
+    }
+
+    /** Null when the event is free. */
+    public BigDecimal getTicketPrice() {
+        return ticketPrice;
     }
 
     public int getRegistered() {
@@ -129,8 +138,9 @@ public class Event implements Subject {
     /**
      * Applies the edited details; the caller saves them, then calls {@link #detailsChanged()}.
      */
-    public void editDetails(String name, LocalDate date, String location, String category, int capacity) {
-        state.editDetails(name, date, location, category, capacity);
+    public void editDetails(String name, LocalDate date, String location, String category, int capacity,
+                            BigDecimal ticketPrice) {
+        state.editDetails(name, date, location, category, capacity, ticketPrice);
     }
 
     public void announce() {
@@ -221,7 +231,14 @@ public class Event implements Subject {
         this.category = category;
     }
 
-    void setCapacity(int capacity) {
+    void setTerms(int capacity, BigDecimal ticketPrice) {
         this.capacity = capacity;
+        this.ticketPrice = ticketPrice;
+    }
+
+    /** True when the capacity and ticket price are unchanged; prices compare by value, so 50 equals 50.00. */
+    boolean hasTerms(int capacity, BigDecimal ticketPrice) {
+        return capacity == this.capacity && (ticketPrice == null ? this.ticketPrice == null
+                : this.ticketPrice != null && ticketPrice.compareTo(this.ticketPrice) == 0);
     }
 }

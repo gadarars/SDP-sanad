@@ -41,6 +41,15 @@ public interface PaymentRepository {
     @SqlQuery(SELECT + "WHERE p.donation_id = :donationId ORDER BY p.id DESC")
     List<Payment> findByDonation(int donationId);
 
+    /** The registration's payments, newest first. */
+    @SqlQuery(SELECT + "WHERE p.registration_id = :registrationId ORDER BY p.id DESC")
+    List<Payment> findByRegistration(int registrationId);
+
+    /** True when any registration for the event has a payment, which keeps the event from being deleted. */
+    @SqlQuery("SELECT EXISTS(SELECT 1 FROM payments p JOIN event_registrations r ON r.id = p.registration_id "
+            + "WHERE r.event_id = :eventId)")
+    boolean existsForEvent(int eventId);
+
     /** Donations whose money the organization does not hold: refunded, or by a cheque that is pending or bounced. */
     @SqlQuery("SELECT donation_id FROM payments WHERE donation_id IS NOT NULL AND status <> 'PAID'")
     Set<Integer> findUnreceivedDonationIds();

@@ -9,8 +9,10 @@ import com.sanad.model.event.EventRepository;
 import com.sanad.model.event.RegistrationRepository;
 import com.sanad.model.notification.NotificationSender;
 import com.sanad.model.notification.NotificationSenders;
+import com.sanad.model.payment.PaymentRepository;
 import com.sanad.model.user.User;
 import com.sanad.model.volunteer.AssignmentRepository;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
@@ -22,6 +24,9 @@ public class EventController {
 
     private static final String CATEGORY_KIND = "EVENT_CATEGORY";
 
+    /** Largest price the DECIMAL(10,2) column holds. */
+    private static final BigDecimal MAX_PRICE = new BigDecimal("99999999.99");
+
     private final LookupController lookups = new LookupController();
 
     public List<Event> getAll() { return repo().findAll(); }
@@ -30,16 +35,17 @@ public class EventController {
 
     public boolean canEdit() { return Session.getInstance().managesAllRecords(); }
 
-    public void add(String name, LocalDate date, String location, String category, int capacity) {
-        check(name, category, capacity);
-        repo().add(new Event(0, name.strip(), date, location, category, null, capacity, 0));
+    public void add(String name, LocalDate date, String location, String category, int capacity, BigDecimal ticketPrice) {
+        check(name, category, capacity, ticketPrice);
+        repo().add(new Event(0, name.strip(), date, location, category, null, capacity, ticketPrice, 0));
     }
 
     /** STATE: the event's state accepts or refuses the edit; OBSERVER: once saved, its attendees and assigned volunteers are told. */
-    public void update(int id, String name, LocalDate date, String location, String category, int capacity) {
-        check(name, category, capacity);
+    public void update(int id, String name, LocalDate date, String location, String category, int capacity,
+                       BigDecimal ticketPrice) {
+        check(name, category, capacity, ticketPrice);
         Event e = find(id);
-        e.editDetails(name.strip(), date, location, category, capacity);
+        e.editDetails(name.strip(), date, location, category, capacity, ticketPrice);
         repo().update(e);
         attachObservers(e);
         e.detailsChanged();
@@ -65,10 +71,15 @@ public class EventController {
         e.statusChanged();
     }
 
-    /** Deletes the event; one that was still running is cancelled first, so its people hear about it. */
+    /**
+     * Deletes the event; one that was still running is cancelled first, so its people hear about it.
+     * An event with a paid ticket is kept together with its payments.
+     */
     public void delete(int id) {
         Session.getInstance().requireManager();
         Event e = find(id);
+        if (DatabaseConnection.getInstance().getJdbi().onDemand(PaymentRepository.class).existsForEvent(id))
+            throw new IllegalArgumentException(e.getName() + " has ticket payments on record, so it cannot be deleted. Cancel it instead.");
         e.discard();
         attachObservers(e);
         e.statusChanged();
@@ -83,12 +94,17 @@ public class EventController {
         return e;
     }
 
-    private void check(String name, String category, int capacity) {
+    private void check(String name, String category, int capacity, BigDecimal ticketPrice) {
         Session.getInstance().requireManager();
         if (name == null || name.isBlank()) throw new IllegalArgumentException("Event name is required");
         if (category != null && !getCategories().contains(category))
             throw new IllegalArgumentException("'" + category + "' is not in the " + CATEGORY_KIND + " lookup list");
         if (capacity < 1) throw new IllegalArgumentException("Capacity must be at least 1");
+        if (ticketPrice == null) return;
+        if (ticketPrice.signum() <= 0) throw new IllegalArgumentException("Ticket price must be positive; leave it empty for a free event");
+        if (ticketPrice.stripTrailingZeros().scale() > 2)
+            throw new IllegalArgumentException("Ticket price can have at most 2 decimal places");
+        if (ticketPrice.compareTo(MAX_PRICE) > 0) throw new IllegalArgumentException("Ticket price must be at most 99,999,999.99");
     }
 
     private static Event find(int id) {

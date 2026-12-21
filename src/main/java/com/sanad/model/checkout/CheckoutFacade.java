@@ -2,9 +2,14 @@ package com.sanad.model.checkout;
 
 import com.sanad.db.DatabaseConnection;
 import com.sanad.model.document.DonationReceipt;
+import com.sanad.model.document.EventTicket;
 import com.sanad.model.donation.Donation;
 import com.sanad.model.donation.DonationComponent;
 import com.sanad.model.donation.DonationRepository;
+import com.sanad.model.donation.OnlineMethod;
+import com.sanad.model.event.Event;
+import com.sanad.model.event.Registration;
+import com.sanad.model.event.RegistrationRepository;
 import com.sanad.model.notification.EmailSender;
 import com.sanad.model.notification.NotificationSender;
 import com.sanad.model.notification.NotificationSenders;
@@ -23,13 +28,15 @@ import java.util.List;
 
 /**
  * FACADE PATTERN (Facade): one simple interface for paying online, with one method per kind of checkout.
- * It hides the payment, donation, document and notification subsystems.
+ * It hides the payment, donation, registration, document and notification subsystems.
  */
 public class CheckoutFacade {
     private final Jdbi jdbi = DatabaseConnection.getInstance().getJdbi();
     private final DonationRepository donations = jdbi.onDemand(DonationRepository.class);
     private final PaymentRepository payments = jdbi.onDemand(PaymentRepository.class);
     private final UserRepository users = jdbi.onDemand(UserRepository.class);
+    private final RegistrationRepository registrations = jdbi.onDemand(RegistrationRepository.class);
+    private final OnlineMethod online = new OnlineMethod();
     private final Notifier notifier = new Notifier(new EmailSender());
 
     /** Names of the gateways a checkout can be paid through. */
@@ -43,20 +50,38 @@ public class CheckoutFacade {
      */
     public DonationReceipt donate(Donation donation, DonationComponent total, PaymentInput input) {
         Payment payment = donation.getDonationMethod().pay(total.cost(), input);
-        save(donation, payment);
+        save(payment, () -> {
+            if (donation.getId() == 0) donation.setId(donations.add(donation, LocalDate.now()));
+            else donations.update(donation);
+            payment.setDonationId(donation.getId());
+        });
         DonationReceipt receipt = new DonationReceipt(donation, total, payment);
         notifyDonor(donation, payment);
         return receipt;
     }
 
-    /** Saves a new or changed donation and its payment in one transaction; if that fails the charge is given back. */
-    private void save(Donation donation, Payment payment) {
+    /**
+     * Charges the event's ticket price, saves the registration with its payment and returns the ticket.
+     * A refused charge throws with the gateway's message and saves nothing.
+     */
+    public EventTicket buyTicket(Event event, Registration registration, PaymentInput input) {
+        Payment payment = online.pay(event.getTicketPrice(), input);
+        save(payment, () -> {
+            registration.setId(registrations.add(registration));
+            payment.setRegistrationId(registration.getId());
+        });
+        return new EventTicket(event, registration, payment);
+    }
+
+    /**
+     * Runs {@code write}, which saves what the payment is for and links the payment to it, then saves the payment,
+     * all in one transaction; if that fails the charge is given back.
+     */
+    private void save(Payment payment, Runnable write) {
         try {
             // the repositories join the transaction: Jdbi hands them the handle this thread already has open
             jdbi.useTransaction(h -> {
-                if (donation.getId() == 0) donation.setId(donations.add(donation, LocalDate.now()));
-                else donations.update(donation);
-                payment.setDonationId(donation.getId());
+                write.run();
                 payments.add(payment);
             });
         } catch (RuntimeException e) {

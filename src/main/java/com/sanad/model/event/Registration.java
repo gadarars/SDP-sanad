@@ -1,9 +1,10 @@
 package com.sanad.model.event;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 /**
- * MODEL: a user registered for an event.
+ * MODEL: a user registered for an event, holding the ticket issued for it.
  */
 public class Registration {
     private int id;
@@ -13,9 +14,10 @@ public class Registration {
     private int userId;
     private String username;
     private boolean attended;
+    private String ticketCode;
 
     public Registration(int id, int eventId, String eventName, LocalDate eventDate, int userId, String username,
-                        boolean attended) {
+                        boolean attended, String ticketCode) {
         this.id = id;
         this.eventId = eventId;
         this.eventName = eventName;
@@ -23,10 +25,20 @@ public class Registration {
         this.userId = userId;
         this.username = username;
         this.attended = attended;
+        this.ticketCode = ticketCode;
+    }
+
+    /** A random 12-character ticket code; the database keeps codes unique. */
+    public static String newTicketCode() {
+        return UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase();
     }
 
     public int getId() {
         return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
     }
 
     public int getEventId() {
@@ -51,5 +63,9 @@ public class Registration {
 
     public boolean isAttended() {
         return attended;
+    }
+
+    public String getTicketCode() {
+        return ticketCode;
     }
 }

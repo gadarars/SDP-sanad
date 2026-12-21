@@ -11,6 +11,7 @@ import javafx.util.converter.LocalDateStringConverter;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.feather.Feather;
 
+import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.function.Consumer;
@@ -21,7 +22,8 @@ import java.util.function.Consumer;
 public class EventView extends CrudView<Event> {
 
     private final EventController controller = new EventController();
-    private final TextField nameF = new TextField(), locF = new TextField(), capacityF = new TextField();
+    private final TextField nameF = new TextField(), locF = new TextField(), capacityF = new TextField(),
+            priceF = new TextField();
     private final ComboBox<String> categoryBox = ViewUtil.picker(ViewUtil::pretty);
     private final DatePicker datePicker = new DatePicker();
     private final SocialMediaController social = new SocialMediaController();
@@ -32,17 +34,20 @@ public class EventView extends CrudView<Event> {
         datePicker.setConverter(new LocalDateStringConverter(DateTimeFormatter.ISO_LOCAL_DATE, DateTimeFormatter.ISO_LOCAL_DATE));
         datePicker.setPromptText("2026-12-01");
         capacityF.setPromptText("50");
+        priceF.setPromptText("Free");
         platformsMenu.setOptions(social.getPlatforms());
 
         table.getColumns().addAll(ViewUtil.<Event>idCol(), ViewUtil.<Event>col("Name", "name"),
                 ViewUtil.<Event>col("Date", "date"), ViewUtil.<Event>col("Location", "location"),
                 ViewUtil.<Event>col("Category", "category", ViewUtil::pretty),
                 ViewUtil.<Event>col("Status", "status", ViewUtil::pretty),
-                ViewUtil.<Event>col("Registered", "registered"), ViewUtil.<Event>col("Capacity", "capacity"));
+                ViewUtil.<Event>col("Registered", "registered"), ViewUtil.<Event>col("Capacity", "capacity"),
+                ViewUtil.<Event>numberCol("Ticket price", "ticketPrice", "EGP %,.2f"));
 
         build(ViewUtil.field("Event name", nameF), ViewUtil.field("Date", datePicker),
                 ViewUtil.field("Location", locF), ViewUtil.field("Category", categoryBox),
-                ViewUtil.field("Capacity", capacityF), ViewUtil.field("Announce on", platformsMenu));
+                ViewUtil.field("Capacity", capacityF), ViewUtil.field("Ticket price (EGP, empty if free)", priceF),
+                ViewUtil.field("Announce on", platformsMenu));
         if (!controller.canEdit()) {
             readOnly();
             return;
@@ -74,6 +79,7 @@ public class EventView extends CrudView<Event> {
         locF.setText(v.getLocation());
         categoryBox.setValue(v.getCategory());
         capacityF.setText(String.valueOf(v.getCapacity()));
+        priceF.setText(v.getTicketPrice() == null ? "" : ViewUtil.plain(v.getTicketPrice()));
     }
 
     @Override
@@ -83,16 +89,17 @@ public class EventView extends CrudView<Event> {
         locF.clear();
         categoryBox.setValue(null);
         capacityF.clear();
+        priceF.clear();
     }
 
     @Override
     protected void add() {
-        controller.add(nameF.getText(), datePicker.getValue(), locF.getText(), categoryBox.getValue(), capacity());
+        controller.add(nameF.getText(), datePicker.getValue(), locF.getText(), categoryBox.getValue(), capacity(), price());
     }
 
     @Override
     protected void update(Event v) {
-        controller.update(v.getId(), nameF.getText(), datePicker.getValue(), locF.getText(), categoryBox.getValue(), capacity());
+        controller.update(v.getId(), nameF.getText(), datePicker.getValue(), locF.getText(), categoryBox.getValue(), capacity(), price());
     }
 
     @Override
@@ -107,5 +114,10 @@ public class EventView extends CrudView<Event> {
 
     private int capacity() {
         return ViewUtil.number(capacityF, "Capacity").intValue();
+    }
+
+    /** An empty price makes the event free. */
+    private BigDecimal price() {
+        return priceF.getText().isBlank() ? null : ViewUtil.number(priceF, "Ticket price");
     }
 }
