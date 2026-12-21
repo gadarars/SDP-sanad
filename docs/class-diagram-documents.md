@@ -38,6 +38,12 @@ classDiagram
         +getTitle() String
         #body() String
     }
+    class ImpactReport {
+        -Program program
+        +ImpactReport(Program)
+        +getTitle() String
+        #body() String
+    }
     class OrganizationSettings {
         -String name
         -String address
@@ -46,6 +52,7 @@ classDiagram
     GeneratedDocument <|-- DonationReceipt
     GeneratedDocument <|-- VolunteerCertificate
     GeneratedDocument <|-- TaxDocument
+    GeneratedDocument <|-- ImpactReport
     GeneratedDocument --> OrganizationSettings : header and footer
     GeneratedDocument ..> SettingsRepository : reads
     DonationReceipt --> Donation
