@@ -3,10 +3,7 @@ package com.sanad.view;
 import com.sanad.controller.VolunteerController;
 import com.sanad.model.user.User;
 import com.sanad.model.volunteer.Volunteer;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
-import javafx.scene.control.Dialog;
-import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import org.kordamp.ikonli.feather.Feather;
 
@@ -86,19 +83,7 @@ public class VolunteerView extends CrudView<Volunteer> {
     }
 
     private void showCertificate(Volunteer v) {
-        TextArea area = new TextArea(controller.certificate(v.getId()));
-        area.setEditable(false);
-        area.setStyle("-fx-font-family: monospace;");
-        area.setPrefColumnCount(70);
-        area.setPrefRowCount(16);
-
-        Dialog<ButtonType> dialog = new Dialog<>();
-        dialog.initOwner(getScene().getWindow());
-        dialog.setTitle("Volunteer certificate");
-        dialog.setHeaderText("Certificate for " + v.getName());
-        dialog.getDialogPane().setContent(area);
-        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
-        dialog.showAndWait();
+        DocumentDialog.show(getScene().getWindow(), controller.certificate(v.getId()));
     }
 
     private static String prettyList(Object csv) {

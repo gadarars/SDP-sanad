@@ -17,6 +17,7 @@ import org.kordamp.ikonli.feather.Feather;
 import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.math.BigDecimal;
+import java.time.Year;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -94,6 +95,7 @@ public class DonationView extends CrudView<Donation> {
 
         action("History", Feather.CLOCK, this::showHistory, "History loaded");
         action("Receipt", Feather.FILE_TEXT, this::showReceipt, "Receipt generated");
+        action("Tax document", Feather.FILE, this::showTaxDocument, "Tax document generated");
     }
 
     @Override
@@ -197,18 +199,15 @@ public class DonationView extends CrudView<Donation> {
     }
 
     private void showReceipt(Donation d) {
-        TextArea area = new TextArea(controller.generateReceipt(d));
-        area.setEditable(false);
-        area.setStyle("-fx-font-family: monospace;");
-        area.setPrefColumnCount(52);
-        area.setPrefRowCount(16);
+        DocumentDialog.show(getScene().getWindow(), controller.receipt(d));
+    }
 
-        Dialog<ButtonType> dialog = new Dialog<>();
-        dialog.initOwner(getScene().getWindow());
-        dialog.setTitle("Donation receipt");
-        dialog.setHeaderText("Receipt for donation #" + d.getId() + " (" + d.getDonorName() + ")");
-        dialog.getDialogPane().setContent(area);
-        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
-        dialog.showAndWait();
+    private void showTaxDocument(Donation d) {
+        TextInputDialog ask = new TextInputDialog(String.valueOf(Year.now().getValue()));
+        ask.initOwner(getScene().getWindow());
+        ask.setTitle("Tax document");
+        ask.setHeaderText("Yearly statement for " + d.getDonorName());
+        ask.setContentText("Tax year");
+        ask.showAndWait().ifPresent(year -> DocumentDialog.show(getScene().getWindow(), controller.taxDocument(d, year)));
     }
 }

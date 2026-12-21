@@ -33,6 +33,9 @@ public interface DonationRepository {
     @SqlQuery(SELECT + "WHERE d.donated_on >= :from ORDER BY d.id")
     List<Donation> findSince(@Bind("from") LocalDate from);
 
+    @SqlQuery(SELECT + "WHERE YEAR(d.donated_on) = :year ORDER BY d.id")
+    List<Donation> findInYear(@Bind("year") int year);
+
     @SqlUpdate("UPDATE donations SET user_id=:userId, donor_name=:donorName, amount=:amount, method=:method, "
             + "add_ons=:addOnCodes WHERE id=:id")
     void update(@BindBean Donation x);

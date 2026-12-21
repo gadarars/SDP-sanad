@@ -2,24 +2,20 @@ package com.sanad.controller;
 
 import com.sanad.auth.Session;
 import com.sanad.db.DatabaseConnection;
+import com.sanad.model.document.VolunteerCertificate;
 import com.sanad.model.user.User;
 import com.sanad.model.user.UserRepository;
 import com.sanad.model.user.UserType;
-import com.sanad.model.volunteer.Assignment;
 import com.sanad.model.volunteer.AssignmentRepository;
 import com.sanad.model.volunteer.Volunteer;
 import com.sanad.model.volunteer.VolunteerRepository;
 import org.jdbi.v3.core.statement.UnableToExecuteStatementException;
 
-import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 /** CONTROLLER: validates input from the view and calls the repository. */
@@ -59,21 +55,11 @@ public class VolunteerController {
         repo().delete(id);
     }
 
-    public String certificate(int volunteerId) {
+    /** TEMPLATE METHOD: the volunteer's certificate of service. */
+    public VolunteerCertificate certificate(int volunteerId) {
         Volunteer v = find(volunteerId);
         if (v.getTotalHours().signum() == 0) throw new IllegalArgumentException(v.getName() + " has no logged hours yet");
-        StringBuilder text = new StringBuilder()
-                .append("CERTIFICATE OF VOLUNTEER SERVICE\n\n")
-                .append("Sanad gratefully certifies that\n\n")
-                .append("    ").append(v.getName()).append("\n\n")
-                .append("has given ").append(plain(v.getTotalHours())).append(" hours of volunteer service:\n\n");
-        for (Assignment a : assignments().findByVolunteer(volunteerId)) {
-            if (a.getHours().signum() > 0)
-                text.append(String.format("    %-10s  %-30s  %6s h%n", Objects.toString(a.getEventDate(), ""), a.getEventName(),
-                        plain(a.getHours())));
-        }
-        return text.append("\nIssued on ").append(LocalDate.now().format(DateTimeFormatter.ofPattern("d MMMM yyyy"))).append('\n')
-                .toString();
+        return new VolunteerCertificate(v, assignments().findByVolunteer(volunteerId));
     }
 
     private Volunteer validated(int id, String name, User user, List<String> skills, Collection<DayOfWeek> days) {
@@ -108,8 +94,6 @@ public class VolunteerController {
             throw new IllegalArgumentException("User " + user.getUsername() + " is already linked to another volunteer");
         }
     }
-
-    private static String plain(BigDecimal hours) { return hours.stripTrailingZeros().toPlainString(); }
 
     private static VolunteerRepository repo() {
         return DatabaseConnection.getInstance().getJdbi().onDemand(VolunteerRepository.class);
