@@ -20,16 +20,6 @@ public class MobileWalletAdapter implements PaymentGateway {
     }
 
     @Override
-    public String accountLabel() {
-        return "Wallet number";
-    }
-
-    @Override
-    public String secretLabel() {
-        return "Wallet PIN";
-    }
-
-    @Override
     public GatewayResult charge(BigDecimal amount, PaymentDetails details) {
         try {
             int piastres = amount.movePointRight(2).intValueExact();

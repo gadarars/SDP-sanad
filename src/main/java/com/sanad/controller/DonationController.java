@@ -8,7 +8,6 @@ import com.sanad.model.donation.*;
 import com.sanad.model.payment.Payment;
 import com.sanad.model.payment.PaymentInput;
 import com.sanad.model.payment.PaymentRepository;
-import com.sanad.model.payment.PaymentStatus;
 import com.sanad.model.payment.gateway.PaymentGateway;
 import com.sanad.model.payment.gateway.PaymentGateways;
 import com.sanad.model.user.User;
@@ -46,7 +45,7 @@ public class DonationController {
                 .toList();
     }
 
-    /** Total given across {@code donations}, add-ons included; refunded donations and bounced cheques do not count. */
+    /** Total given across {@code donations}, add-ons included; refunds and cheques that have not cleared do not count. */
     public BigDecimal total(List<Donation> donations) {
         return received(donations).stream().map(d -> decorate(d).cost()).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
@@ -83,44 +82,41 @@ public class DonationController {
 
     /**
      * STRATEGY: the stored donation switches to the chosen method at runtime.
-     * Once a donation has a payment its amount, method and add-ons are fixed; until then, changing them takes the
-     * new method's payment.
+     * Once a donation has a payment its amount, method and add-ons are fixed; until then, switching the method takes
+     * the new method's payment.
      */
     public void update(int id, Integer userId, String donorName, BigDecimal amount, DonationMethod method,
                        List<AddOn> addOns, PaymentInput payment) {
         check(donorName, amount, method);
         Donation d = find(id);
-        String oldMethod = d.getMethod();
-        BigDecimal oldTotal = decorate(d).cost();
+        boolean newMethod = !d.getMethod().equals(method.getName());
+        boolean repriced = d.getAmount().compareTo(amount) != 0 || !d.getAddOns().equals(addOns);
+        if ((newMethod || repriced) && hasPayment(id))
+            throw new IllegalArgumentException("This donation already has a payment, so its amount, method and add-ons "
+                    + "cannot change. Record a new donation instead.");
         d.setUserId(userId);
         d.setDonorName(donorName.strip());
         d.setAmount(amount);
         d.setDonationMethod(method);
         d.setAddOns(addOns);
         ownedByCurrentDonor(d);
-        BigDecimal total = decorate(d).cost();
-        if (oldMethod.equals(d.getMethod()) && oldTotal.compareTo(total) == 0) {
-            repo().update(d);
-            return;
-        }
-        if (!paymentRepo().findByDonation(id).isEmpty())
-            throw new IllegalArgumentException("This donation already has a payment, so its amount, method and add-ons "
-                    + "cannot change. Record a new donation instead.");
-        Payment p = method.pay(total, payment);
+        Payment p = newMethod ? method.pay(decorate(d).cost(), payment) : null;
         saveWithPayment(p, h -> {
             h.attach(DonationRepository.class).update(d);
             return id;
         });
     }
 
-    /** A donation whose payment went through or is still pending is kept, so the payment is never lost. */
+    /** A donation with a payment, whatever its status, is kept together with the payment. */
     public void delete(int id) {
         find(id);
-        boolean paid = paymentRepo().findByDonation(id).stream()
-                .anyMatch(p -> p.getStatus() == PaymentStatus.PAID || p.getStatus() == PaymentStatus.PENDING);
-        if (paid) throw new IllegalArgumentException("This donation has a paid or pending payment. "
-                + "Refund it, or mark the cheque bounced, before deleting the donation.");
+        if (hasPayment(id))
+            throw new IllegalArgumentException("This donation has a payment on record, so it cannot be deleted.");
         repo().delete(id);
+    }
+
+    private static boolean hasPayment(int donationId) {
+        return !paymentRepo().findByDonation(donationId).isEmpty();
     }
 
     /** DECORATOR: wraps the donation in each chosen add-on, in order. */
@@ -143,7 +139,7 @@ public class DonationController {
         return new DonationReceipt(d, decorate(d), latest);
     }
 
-    /** TEMPLATE METHOD: the donor's donations recorded in {@code year} and not refunded or bounced, with the total. */
+    /** TEMPLATE METHOD: the donor's donations recorded in {@code year} whose money was received, with the total. */
     public TaxDocument taxDocument(Donation d, String year) {
         int y;
         try {
@@ -157,7 +153,7 @@ public class DonationController {
         return new TaxDocument(d.getDonorName(), y, donations);
     }
 
-    /** Leaves out donations that were refunded or whose cheque bounced. */
+    /** Leaves out donations that were refunded or whose cheque is pending or bounced. */
     private static List<Donation> received(List<Donation> donations) {
         Set<Integer> unreceived = paymentRepo().findUnreceivedDonationIds();
         return donations.stream().filter(d -> !unreceived.contains(d.getId())).toList();

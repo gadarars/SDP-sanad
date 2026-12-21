@@ -57,14 +57,16 @@ public class Payment {
 
     /** A payment charged through {@code gateway}; it is saved once it is linked to what it pays for. */
     public static Payment online(BigDecimal amount, String gateway, String reference, String cardLast4) {
+        LocalDateTime now = LocalDateTime.now();
         return new Payment(0, null, null, null, null, null, amount, ONLINE, PaymentStatus.PAID, gateway, reference,
-                null, cardLast4, null, null, null, null);
+                null, cardLast4, null, null, now, now);
     }
 
     /** A cheque waiting to clear. */
     public static Payment cheque(BigDecimal amount, String chequeNumber, String bank) {
+        LocalDateTime now = LocalDateTime.now();
         return new Payment(0, null, null, null, null, null, amount, CHEQUE, PaymentStatus.PENDING, null, null,
-                null, null, chequeNumber, bank, null, null);
+                null, null, chequeNumber, bank, now, now);
     }
 
     public int getId() {

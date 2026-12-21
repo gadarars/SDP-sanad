@@ -35,6 +35,6 @@ public class OnlineMethod implements DonationMethod {
         if (gateway == null) throw new IllegalArgumentException("Pick a payment gateway");
         GatewayResult result = gateway.charge(amount, input.details());
         if (!result.success()) throw new IllegalStateException(gateway.getName() + " refused the payment: " + result.message());
-        return Payment.online(amount, gateway.getName(), result.reference(), gateway.cardLast4(input.details()));
+        return Payment.online(amount, gateway.getName(), result.reference(), result.cardLast4());
     }
 }

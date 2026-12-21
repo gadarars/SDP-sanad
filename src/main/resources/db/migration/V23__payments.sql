@@ -1,7 +1,6 @@
 -- Every payment taken for a donation or an event registration. Only a card's last 4 digits are kept:
 -- never the full card number, CVV or wallet PIN.
--- A payment belongs to a donation or to a registration. MySQL cannot CHECK a column that has an ON DELETE action,
--- so the application sets exactly one of the two.
+-- A payment belongs to either a donation or a registration, and neither can be deleted while it has one.
 CREATE TABLE payments
 (
     id                INT AUTO_INCREMENT PRIMARY KEY,
@@ -16,8 +15,9 @@ CREATE TABLE payments
     card_last4        CHAR(4)        NULL,
     cheque_number     VARCHAR(20)    NULL,
     bank              VARCHAR(100)   NULL,
-    created_at        TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at        TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (donation_id) REFERENCES donations (id) ON DELETE CASCADE,
-    FOREIGN KEY (registration_id) REFERENCES event_registrations (id) ON DELETE CASCADE
+    created_at        DATETIME       NOT NULL,
+    updated_at        DATETIME       NOT NULL,
+    CONSTRAINT chk_payments_pays_for CHECK ((donation_id IS NULL) <> (registration_id IS NULL)),
+    FOREIGN KEY (donation_id) REFERENCES donations (id),
+    FOREIGN KEY (registration_id) REFERENCES event_registrations (id)
 );

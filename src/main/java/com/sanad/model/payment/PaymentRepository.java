@@ -5,6 +5,7 @@ import org.jdbi.v3.sqlobject.customizer.BindBean;
 import org.jdbi.v3.sqlobject.statement.SqlQuery;
 import org.jdbi.v3.sqlobject.statement.SqlUpdate;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -23,8 +24,8 @@ public interface PaymentRepository {
             + "LEFT JOIN users u ON u.id = COALESCE(d.user_id, r.user_id) ";
 
     @SqlUpdate("INSERT INTO payments(donation_id, registration_id, amount, method, status, gateway, gateway_reference, "
-            + "card_last4, cheque_number, bank) VALUES(:donationId, :registrationId, :amount, :method, :status, "
-            + ":gateway, :gatewayReference, :cardLast4, :chequeNumber, :bank)")
+            + "card_last4, cheque_number, bank, created_at, updated_at) VALUES(:donationId, :registrationId, :amount, "
+            + ":method, :status, :gateway, :gatewayReference, :cardLast4, :chequeNumber, :bank, :createdAt, :updatedAt)")
     void add(@BindBean Payment p);
 
     @SqlQuery(SELECT + "ORDER BY p.id DESC")
@@ -40,13 +41,14 @@ public interface PaymentRepository {
     @SqlQuery(SELECT + "WHERE p.donation_id = :donationId ORDER BY p.id DESC")
     List<Payment> findByDonation(int donationId);
 
-    /** Donations whose money was given back or never arrived: refunded, or paid by a cheque that bounced. */
-    @SqlQuery("SELECT donation_id FROM payments WHERE donation_id IS NOT NULL AND status IN ('REFUNDED', 'FAILED')")
+    /** Donations whose money the organization does not hold: refunded, or by a cheque that is pending or bounced. */
+    @SqlQuery("SELECT donation_id FROM payments WHERE donation_id IS NOT NULL AND status <> 'PAID'")
     Set<Integer> findUnreceivedDonationIds();
 
-    @SqlUpdate("UPDATE payments SET status = :status WHERE id = :id")
-    void updateStatus(int id, PaymentStatus status);
+    @SqlUpdate("UPDATE payments SET status = :status, updated_at = :updatedAt WHERE id = :id")
+    void updateStatus(int id, PaymentStatus status, LocalDateTime updatedAt);
 
-    @SqlUpdate("UPDATE payments SET status = 'REFUNDED', refund_reference = :refundReference WHERE id = :id")
-    void refund(int id, String refundReference);
+    @SqlUpdate("UPDATE payments SET status = 'REFUNDED', refund_reference = :refundReference, updated_at = :updatedAt "
+            + "WHERE id = :id")
+    void refund(int id, String refundReference, LocalDateTime updatedAt);
 }

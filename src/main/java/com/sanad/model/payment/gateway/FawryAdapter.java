@@ -21,11 +21,6 @@ public class FawryAdapter implements PaymentGateway {
     }
 
     @Override
-    public String accountLabel() {
-        return "Fawry payment code";
-    }
-
-    @Override
     public GatewayResult charge(BigDecimal amount, PaymentDetails details) {
         return toResult(fawry.payByCode(MERCHANT_CODE, details.account(), amount.doubleValue()), "Paid through Fawry");
     }

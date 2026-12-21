@@ -8,6 +8,7 @@ import com.sanad.model.payment.PaymentStatus;
 import com.sanad.model.payment.gateway.GatewayResult;
 import com.sanad.model.payment.gateway.PaymentGateways;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -38,7 +39,7 @@ public class PaymentController {
                 throw new IllegalStateException(p.getGateway() + " refused the refund: " + result.message());
             reference = result.reference();
         }
-        repo().refund(p.getId(), reference);
+        repo().refund(p.getId(), reference, LocalDateTime.now());
     }
 
     public void markCleared(Payment payment) {
@@ -58,7 +59,7 @@ public class PaymentController {
         Session.getInstance().requireManager();
         Payment p = find(payment.getId());
         if (!p.isPendingCheque()) throw new IllegalArgumentException("Only a pending cheque can be marked cleared or bounced");
-        repo().updateStatus(p.getId(), status);
+        repo().updateStatus(p.getId(), status, LocalDateTime.now());
     }
 
     private static Payment find(int id) {

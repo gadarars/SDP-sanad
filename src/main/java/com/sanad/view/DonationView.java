@@ -205,17 +205,29 @@ public class DonationView extends CrudView<Donation> {
         boolean online = m != null && "ONLINE".equals(m.getName());
         boolean cheque = m != null && "CHECK".equals(m.getName());
         PaymentGateway g = gatewayBox.getValue();
+        Captions captions = g == null ? new Captions(null, null, null) : captions(g);
         show(gatewayField, online);
-        show(accountField, online && g != null);
-        show(expiryField, online && g != null && g.expiryLabel() != null);
-        show(secretField, online && g != null && g.secretLabel() != null);
+        show(accountField, online && captions.account() != null);
+        show(expiryField, online && captions.expiry() != null);
+        show(secretField, online && captions.secret() != null);
         show(chequeField, cheque);
         show(bankField, cheque);
-        if (g != null) {
-            caption(accountField, g.accountLabel());
-            caption(expiryField, g.expiryLabel());
-            caption(secretField, g.secretLabel());
-        }
+        caption(accountField, captions.account());
+        caption(expiryField, captions.expiry());
+        caption(secretField, captions.secret());
+    }
+
+    /** Captions of a gateway's payment fields; null for a field it does not ask for. */
+    private record Captions(String account, String expiry, String secret) {
+    }
+
+    private static Captions captions(PaymentGateway g) {
+        return switch (g.getName()) {
+            case "Card" -> new Captions("Card number", "Expiry (MM/YY)", "CVV");
+            case "Fawry" -> new Captions("Fawry payment code", null, null);
+            case "Mobile wallet" -> new Captions("Wallet number", null, "Wallet PIN");
+            default -> new Captions("Account", null, null);
+        };
     }
 
     private static void show(VBox field, boolean visible) {
