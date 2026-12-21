@@ -7,18 +7,21 @@ classDiagram
     class PaymentGateway {
         <<interface>>
         +getName() String
-        +accountLabel() String
-        +expiryLabel() String
-        +secretLabel() String
         +charge(BigDecimal, PaymentDetails) GatewayResult
         +refund(String, BigDecimal) GatewayResult
-        +cardLast4(PaymentDetails) String
+    }
+    class OnlineMethod {
+        +pay(BigDecimal, PaymentInput) Payment
+    }
+    class PaymentController {
+        +refund(Payment)
     }
     class GatewayResult {
         <<record>>
         +boolean success
         +String reference
         +String message
+        +String cardLast4
         +ok(String, String)$ GatewayResult
         +failed(String)$ GatewayResult
     }
@@ -33,7 +36,6 @@ classDiagram
         +CardAdapter(CardProcessor)
         +charge(BigDecimal, PaymentDetails) GatewayResult
         +refund(String, BigDecimal) GatewayResult
-        +cardLast4(PaymentDetails) String
     }
     class CardProcessor {
         +authorize(String, int, int, String, long) Authorization
@@ -66,7 +68,9 @@ classDiagram
         +transfer(String, String, int) long
         +reverse(long) long
     }
-    class WalletException
+    class WalletException {
+        +WalletException(String)
+    }
     class PaymentGateways {
         -Map~String, PaymentGateway~ GATEWAYS$
         +all()$ List~PaymentGateway~
@@ -80,7 +84,8 @@ classDiagram
     MobileWalletAdapter --> MobileWalletClient : adaptee
     CardProcessor ..> Authorization : returns
     MobileWalletClient ..> WalletException : throws
-    Exception <|-- WalletException
+    OnlineMethod ..> PaymentGateway : charge()
+    PaymentController ..> PaymentGateway : refund()
     PaymentGateway ..> GatewayResult : returns
     PaymentGateway ..> PaymentDetails : reads
     PaymentGateways o-- PaymentGateway
@@ -141,8 +146,8 @@ classDiagram
         +findById(int) Optional~Payment~
         +findByDonation(int) List~Payment~
         +findUnreceivedDonationIds() Set~Integer~
-        +updateStatus(int, PaymentStatus)
-        +refund(int, String)
+        +updateStatus(int, PaymentStatus, LocalDateTime)
+        +refund(int, String, LocalDateTime)
     }
     class DonationMethod {
         <<interface>>
@@ -167,6 +172,7 @@ classDiagram
         +delete(int)
         +total(List~Donation~) BigDecimal
         +taxDocument(Donation, String) TaxDocument
+        -hasPayment(int)$ boolean
         -received(List~Donation~)$ List~Donation~
         +receipt(Donation) DonationReceipt
         -saveWithPayment(Payment, ToIntFunction~Handle~)$
@@ -185,10 +191,21 @@ classDiagram
         -Payment payment
         +DonationReceipt(Donation, DonationComponent, Payment)
     }
-    class PaymentView
-    class DonationView
+    class PaymentView {
+        -PaymentController controller
+        #load() List~Payment~
+        -refund(Payment)
+    }
+    class DonationView {
+        -DonationController controller
+        #add()
+        #update(Donation)
+        -payment() PaymentInput
+        -showPaymentFields()
+    }
     class ReadOnlyView~T~ {
         <<abstract>>
+        #ReadOnlyView(String, String)
     }
     DonationMethod <|.. OnlineMethod
     DonationMethod <|.. CheckMethod
@@ -216,5 +233,5 @@ classDiagram
 
 Only a card's last 4 digits are stored; the full number, CVV and wallet PIN live only in `PaymentDetails`, which is
 never saved. An in-kind donation's `pay()` returns null, so it records no payment. A cheque starts `PENDING` and staff
-mark it cleared (`PAID`) or bounced (`FAILED`). Refunded donations and bounced cheques are left out of the donation
-totals and the tax document.
+mark it cleared (`PAID`) or bounced (`FAILED`). Refunded donations and cheques that have not cleared are left out of
+the donation totals and the tax document. A donation with a payment cannot be deleted.
