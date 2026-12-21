@@ -1,0 +1,60 @@
+package com.sanad.model.event;
+
+import java.util.List;
+
+/**
+ * STATE PATTERN (Concrete State): registration is open but every place is taken.
+ */
+public class FullState implements EventState {
+    private final Event event;
+
+    public FullState(Event event) {
+        this.event = event;
+    }
+
+    @Override
+    public void openRegistration() {
+        throw new IllegalStateException("Registration for " + event.getName() + " is already open");
+    }
+
+    @Override
+    public void register() {
+        throw new IllegalStateException(event.getName() + " is full");
+    }
+
+    @Override
+    public void cancelRegistration() {
+        event.removeRegistration();
+        event.setState(event.getOpenState());
+    }
+
+    @Override
+    public void closeRegistration() {
+        event.setState(event.getClosedState());
+    }
+
+    @Override
+    public void complete() {
+        throw new IllegalStateException("Close registration for " + event.getName() + " before completing it");
+    }
+
+    @Override
+    public void cancel() {
+        event.setState(event.getCancelledState());
+    }
+
+    @Override
+    public void markAttendance() {
+        throw new IllegalStateException("Attendance can be marked only after registration for " + event.getName() + " closes");
+    }
+
+    @Override
+    public List<String> allowedActions() {
+        return List.of(CLOSE_REGISTRATION, CANCEL);
+    }
+
+    @Override
+    public String toString() {
+        return "FULL";
+    }
+}

@@ -11,17 +11,24 @@ import java.util.Optional;
 @RegisterConstructorMapper(Event.class)
 public interface EventRepository {
 
-    @SqlUpdate("INSERT INTO events(name, date, location, category) VALUES(:name, :date, :location, :category)")
+    String SELECT = "SELECT e.*, (SELECT COUNT(*) FROM event_registrations r WHERE r.event_id = e.id) AS registered FROM events e ";
+
+    /** New events start as drafts (the column's default). */
+    @SqlUpdate("INSERT INTO events(name, date, location, category, capacity) VALUES(:name, :date, :location, :category, :capacity)")
     void add(@BindBean Event e);
 
-    @SqlQuery("SELECT * FROM events ORDER BY date IS NULL, date, id")
+    @SqlQuery(SELECT + "ORDER BY e.date IS NULL, e.date, e.id")
     List<Event> findAll();
 
-    @SqlQuery("SELECT * FROM events WHERE id = :id")
+    @SqlQuery(SELECT + "WHERE e.id = :id")
     Optional<Event> findById(int id);
 
-    @SqlUpdate("UPDATE events SET name=:name, date=:date, location=:location, category=:category WHERE id=:id")
+    @SqlUpdate("UPDATE events SET name=:name, date=:date, location=:location, category=:category, capacity=:capacity WHERE id=:id")
     void update(@BindBean Event e);
+
+    /** STATE: stores the event's current state after an action moved it. */
+    @SqlUpdate("UPDATE events SET status=:status WHERE id=:id")
+    void updateStatus(@BindBean Event e);
 
     @SqlUpdate("DELETE FROM events WHERE id=:id")
     void delete(int id);

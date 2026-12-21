@@ -3,6 +3,7 @@ package com.sanad.controller;
 import com.sanad.auth.Session;
 import com.sanad.db.DatabaseConnection;
 import com.sanad.model.event.Event;
+import com.sanad.model.event.EventRepository;
 import com.sanad.model.event.Registration;
 import com.sanad.model.event.RegistrationRepository;
 import com.sanad.model.user.User;
@@ -12,7 +13,10 @@ import org.jdbi.v3.core.statement.UnableToExecuteStatementException;
 import java.sql.SQLException;
 import java.util.List;
 
-/** CONTROLLER: validates input from the view and calls the repository. */
+/**
+ * CONTROLLER: validates input from the view and calls the repository.
+ * STATE: the event's current state decides whether a registration or attendance is allowed.
+ */
 public class RegistrationController {
 
     private static final int DUPLICATE_KEY = 1062;
@@ -39,29 +43,49 @@ public class RegistrationController {
 
     public void add(User user, Event event) {
         Registration r = validated(0, user, event);
+        Event e = event(event.getId());
+        e.register();
         unique(user, event, () -> repo().add(r));
+        eventRepo().updateStatus(e);
     }
 
+    /** Moving a registration to another event gives up the old place and takes one in the new event. */
     public void update(int id, User user, Event event) {
-        find(id);
+        Registration old = find(id);
         Registration r = validated(id, user, event);
+        if (old.getEventId() == event.getId()) {
+            unique(user, event, () -> repo().update(r));
+            return;
+        }
+        Event from = event(old.getEventId()), to = event(event.getId());
+        from.cancelRegistration();
+        to.register();
         unique(user, event, () -> repo().update(r));
+        eventRepo().updateStatus(from);
+        eventRepo().updateStatus(to);
     }
 
     /** Cancels the registration. */
     public void delete(int id) {
-        find(id);
+        Event e = event(find(id).getEventId());
+        e.cancelRegistration();
         repo().delete(id);
+        eventRepo().updateStatus(e);
     }
 
     public void markAttended(Registration r) {
         Session.getInstance().requireManager();
+        event(r.getEventId()).markAttendance();
         repo().markAttended(r.getId());
     }
 
     private Registration find(int id) {
         return getAll().stream().filter(r -> r.getId() == id).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("You can only change your own registrations"));
+    }
+
+    private static Event event(int id) {
+        return eventRepo().findById(id).orElseThrow(() -> new IllegalArgumentException("Event not found"));
     }
 
     private static Registration validated(int id, User user, Event event) {
@@ -82,6 +106,10 @@ public class RegistrationController {
 
     private static RegistrationRepository repo() {
         return DatabaseConnection.getInstance().getJdbi().onDemand(RegistrationRepository.class);
+    }
+
+    private static EventRepository eventRepo() {
+        return DatabaseConnection.getInstance().getJdbi().onDemand(EventRepository.class);
     }
 
     private static UserRepository userRepo() {
