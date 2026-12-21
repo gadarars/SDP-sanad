@@ -1,19 +1,13 @@
 package com.sanad.model.command;
 
-import com.sanad.auth.Session;
-import com.sanad.db.DatabaseConnection;
-import com.sanad.model.admin.AuditEntry;
-import com.sanad.model.admin.AuditRepository;
-
-import java.time.LocalDateTime;
 import java.util.Stack;
 
 /**
  * COMMAND PATTERN (Invoker).
- * Runs commands without knowing what they do, remembers them for undo, and logs each one.
+ * Runs commands without knowing what they do and remembers them for undo.
  */
 public class CommandInvoker {
-    private Command command;
+    private Command command = new NoCommand();
     private final Stack<Command> history = new Stack<>();
 
     public void setCommand(Command command) {
@@ -23,7 +17,6 @@ public class CommandInvoker {
     public void buttonWasPressed() {
         command.execute();
         history.push(command);
-        log(command.getAction(), command);
     }
 
     /**
@@ -34,12 +27,5 @@ public class CommandInvoker {
         Command last = history.peek();
         last.undo();
         history.pop();
-        log("Undo: " + last.getAction(), last);
-    }
-
-    private static void log(String action, Command c) {
-        String who = Session.getInstance().getCurrentUser().getUsername();
-        DatabaseConnection.getInstance().getJdbi().onDemand(AuditRepository.class)
-                .add(new AuditEntry(0, who, action, c.getRecord(), LocalDateTime.now()));
     }
 }

@@ -5,7 +5,6 @@ import com.sanad.auth.Session;
 import com.sanad.db.DatabaseConnection;
 import com.sanad.model.admin.AdminService;
 import com.sanad.model.admin.AdminServiceProxy;
-import com.sanad.model.admin.RealAdminService;
 import com.sanad.model.command.*;
 import com.sanad.model.user.*;
 import org.jdbi.v3.core.statement.UnableToExecuteStatementException;
@@ -24,19 +23,15 @@ public class UserController {
     /**
      * PROXY: the controller and its commands only ever get the proxy, never the real service.
      */
-    private final AdminService service = new AdminServiceProxy(new RealAdminService());
+    private final AdminService service = new AdminServiceProxy();
 
     /**
      * COMMAND: this screen's invoker, which also keeps the history for Undo.
      */
     private final CommandInvoker invoker = new CommandInvoker();
 
-    /**
-     * Admins see every user; anyone else sees only their own account.
-     */
     public List<User> getAll() {
-        User me = Session.getInstance().getCurrentUser();
-        return isAdmin() ? repo().findAll() : List.of(repo().findById(me.getId()).orElse(me));
+        return service.listUsers();
     }
 
     public boolean isAdmin() {

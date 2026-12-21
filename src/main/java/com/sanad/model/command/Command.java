@@ -8,14 +8,4 @@ public interface Command {
     void execute();
 
     void undo();
-
-    /**
-     * What this command does, for the audit log, e.g. "Delete user".
-     */
-    String getAction();
-
-    /**
-     * Which record it changed, for the audit log, e.g. "sara (#5)".
-     */
-    String getRecord();
 }

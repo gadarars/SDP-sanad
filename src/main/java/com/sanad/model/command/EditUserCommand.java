@@ -26,20 +26,20 @@ public class EditUserCommand implements Command {
         // a null hash means the password is not being changed, so undo must not touch it either
         oldPasswordHash = passwordHash == null ? null : receiver.getPasswordHash(user.getId());
         receiver.updateUser(user, passwordHash);
+        receiver.logAction(getAction(), getRecord());
     }
 
     @Override
     public void undo() {
         receiver.updateUser(oldUser, oldPasswordHash);
+        receiver.logAction("Undo: " + getAction(), getRecord());
     }
 
-    @Override
-    public String getAction() {
+    private String getAction() {
         return "Edit user";
     }
 
-    @Override
-    public String getRecord() {
+    private String getRecord() {
         return user.getUsername() + " (#" + user.getId() + ")";
     }
 }

@@ -1,5 +1,6 @@
 package com.sanad.model.admin;
 
+import com.sanad.auth.Session;
 import com.sanad.db.DatabaseConnection;
 import com.sanad.model.donation.Donation;
 import com.sanad.model.donation.DonationRepository;
@@ -9,13 +10,19 @@ import com.sanad.model.user.User;
 import com.sanad.model.user.UserRepository;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
  * PROXY PATTERN (Real Subject): does the admin work in the database.
- * It has no access checks, so it is only used behind AdminServiceProxy.
+ * It has no access checks, so only AdminServiceProxy creates and uses it.
  */
-public class RealAdminService implements AdminService {
+class RealAdminService implements AdminService {
+
+    @Override
+    public List<User> listUsers() {
+        return users().findAll();
+    }
 
     @Override
     public int addUser(User u, String passwordHash) {
@@ -86,6 +93,12 @@ public class RealAdminService implements AdminService {
     public DashboardCounts getDashboardCounts() {
         LocalDate today = LocalDate.now();
         return open(DashboardRepository.class).count(today, today.withDayOfMonth(1));
+    }
+
+    @Override
+    public void logAction(String action, String record) {
+        String who = Session.getInstance().getCurrentUser().getUsername();
+        open(AuditRepository.class).add(new AuditEntry(0, who, action, record, LocalDateTime.now()));
     }
 
     @Override

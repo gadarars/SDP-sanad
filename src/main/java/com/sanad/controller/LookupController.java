@@ -3,7 +3,6 @@ package com.sanad.controller;
 import com.sanad.db.DatabaseConnection;
 import com.sanad.model.admin.AdminService;
 import com.sanad.model.admin.AdminServiceProxy;
-import com.sanad.model.admin.RealAdminService;
 import com.sanad.model.command.*;
 import com.sanad.model.lookup.Lookup;
 import com.sanad.model.lookup.LookupRepository;
@@ -21,7 +20,7 @@ public class LookupController {
     /**
      * PROXY: the controller and its commands only ever get the proxy, never the real service.
      */
-    private final AdminService service = new AdminServiceProxy(new RealAdminService());
+    private final AdminService service = new AdminServiceProxy();
 
     /**
      * COMMAND: this screen's invoker, which also keeps the history for Undo.
