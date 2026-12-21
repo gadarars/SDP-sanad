@@ -4,6 +4,7 @@ import com.sanad.model.payment.Payment;
 import com.sanad.model.payment.PaymentInput;
 import com.sanad.model.payment.gateway.GatewayResult;
 import com.sanad.model.payment.gateway.PaymentGateway;
+import com.sanad.model.payment.gateway.PaymentGateways;
 
 import java.math.BigDecimal;
 
@@ -31,8 +32,8 @@ public class OnlineMethod implements DonationMethod {
 
     @Override
     public Payment pay(BigDecimal amount, PaymentInput input) {
-        PaymentGateway gateway = input.gateway();
-        if (gateway == null) throw new IllegalArgumentException("Pick a payment gateway");
+        if (input.gateway() == null) throw new IllegalArgumentException("Pick a payment gateway");
+        PaymentGateway gateway = PaymentGateways.byName(input.gateway());
         GatewayResult result = gateway.charge(amount, input.details());
         if (!result.success()) throw new IllegalStateException(gateway.getName() + " refused the payment: " + result.message());
         return Payment.online(amount, gateway.getName(), result.reference(), result.cardLast4());

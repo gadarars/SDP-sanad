@@ -36,7 +36,7 @@ MySQL keeps running after you close the app. Data lives in the Docker volume `my
 ## Trying payments
 
 Online donations go through simulated gateways, so no real money moves. Pick **Online payment** on the Donations
-screen, then a gateway:
+screen and press **Add**, then pick a gateway in the checkout dialog:
 
 | Gateway       | Works with                                       | Fails with                                         |
 |---------------|--------------------------------------------------|----------------------------------------------------|

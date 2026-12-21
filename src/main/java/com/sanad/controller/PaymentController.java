@@ -50,11 +50,6 @@ public class PaymentController {
         settleCheque(payment, PaymentStatus.FAILED);
     }
 
-    /** Gives back a charge that was taken but could not be saved, so the payer is not charged for nothing. */
-    static void giveBack(Payment p) {
-        if (p.getGateway() != null) PaymentGateways.byName(p.getGateway()).refund(p.getGatewayReference(), p.getAmount());
-    }
-
     private static void settleCheque(Payment payment, PaymentStatus status) {
         Session.getInstance().requireManager();
         Payment p = find(payment.getId());

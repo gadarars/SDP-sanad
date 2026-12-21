@@ -44,6 +44,10 @@ public class Donation extends DonationComponent {
         return id;
     }
 
+    public void setId(int id) {
+        this.id = id;
+    }
+
     public Integer getUserId() {
         return userId;
     }
