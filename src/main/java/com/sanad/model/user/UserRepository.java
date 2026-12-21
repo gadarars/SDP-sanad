@@ -92,6 +92,15 @@ public interface UserRepository {
     @SqlQuery("SELECT COUNT(*) FROM users WHERE role = 'ADMIN' AND password IS NOT NULL AND active AND id <> :id")
     int countOtherAdmins(@Bind("id") int id);
 
+    @SqlQuery("SELECT * FROM users WHERE role = :role ORDER BY username")
+    List<User> findByRole(@Bind("role") String role);
+
+    @SqlQuery("SELECT u.* FROM users u JOIN volunteers v ON v.user_id = u.id WHERE FIND_IN_SET(:skill, v.skills) ORDER BY u.username")
+    List<User> findVolunteersWithSkill(@Bind("skill") String skill);
+
+    @SqlQuery("SELECT u.* FROM users u JOIN beneficiaries b ON b.user_id = u.id WHERE b.need = :need ORDER BY u.username")
+    List<User> findBeneficiariesWithNeed(@Bind("need") String need);
+
     @SqlUpdate("DELETE FROM users WHERE id=:id")
     void delete(int id);
 }

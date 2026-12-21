@@ -3,6 +3,7 @@ package com.sanad.view;
 import atlantafx.base.controls.Card;
 import atlantafx.base.controls.Message;
 import atlantafx.base.theme.Styles;
+import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
@@ -18,6 +19,8 @@ import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
  * VIEW: shared layout for a CRUD screen (heading, form card, buttons, status message, table).
@@ -115,6 +118,13 @@ public abstract class CrudView<T> extends VBox {
         hide(addButton, deleteButton);
     }
 
+    /**
+     * Hides Add, Update and Delete but keeps the form, for screens with only their own {@link #command} buttons.
+     */
+    protected void commandsOnly() {
+        hide(addButton, updateButton, deleteButton);
+    }
+
     private static void hide(Node... nodes) {
         for (Node n : nodes) {
             n.setVisible(false);
@@ -126,8 +136,16 @@ public abstract class CrudView<T> extends VBox {
      * Adds a footer button that runs {@code action} on the selected row.
      */
     protected void action(String text, Ikon icon, Consumer<T> action, String okMessage) {
+        action(text, icon, action, okMessage, item -> true);
+    }
+
+    /**
+     * Like {@link #action(String, Ikon, Consumer, String)}, but enabled only when {@code allowed} accepts the selected row.
+     */
+    protected void action(String text, Ikon icon, Consumer<T> action, String okMessage, Predicate<T> allowed) {
         Button b = button(text, icon);
-        b.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
+        b.disableProperty().bind(Bindings.createBooleanBinding(() -> selected() == null || !allowed.test(selected()),
+                table.getSelectionModel().selectedItemProperty()));
         b.setOnAction(e -> run(() -> action.accept(selected()), okMessage));
         footer.getChildren().add(b);
     }
@@ -148,6 +166,15 @@ public abstract class CrudView<T> extends VBox {
         return "This cannot be undone.";
     }
 
+    /**
+     * Adds a footer button that needs no selected row; {@code action} returns the message to show.
+     */
+    protected void command(String text, Ikon icon, Supplier<String> action) {
+        Button b = button(text, icon);
+        b.setOnAction(e -> run(action));
+        footer.getChildren().add(b);
+    }
+
     void refresh() {
         try {
             List<T> items = load();
@@ -163,9 +190,15 @@ public abstract class CrudView<T> extends VBox {
     }
 
     private void run(Runnable action, String okMessage) {
-        try {
+        run(() -> {
             action.run();
-            show(okMessage, false);
+            return okMessage;
+        });
+    }
+
+    private void run(Supplier<String> action) {
+        try {
+            show(action.get(), false);
             clearForm();
             refresh();
         } catch (Exception ex) {

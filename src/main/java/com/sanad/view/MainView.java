@@ -50,6 +50,8 @@ public class MainView extends BorderPane {
                 new Section("Beneficiaries", Feather.HEART, Feature.BENEFICIARIES, new BeneficiaryView()),
                 new Section(user.getType() == UserType.ADMIN ? "Users" : "My account", Feather.SHIELD, Feature.USERS, new UserView()),
                 new Section("Lookup tables", Feather.LIST, Feature.LOOKUPS, new LookupView()),
+                new Section("Messages", Feather.SEND, Feature.NOTIFICATIONS, new MessageView()),
+                new Section("Social posts", Feather.SHARE_2, Feature.NOTIFICATIONS, new SocialPostView()),
                 new Section("Notifications", Feather.BELL, Feature.NOTIFICATIONS, new NotificationView()),
                 new Section("Audit log", Feather.FILE_TEXT, Feature.ADMIN_PAGES, new AuditLogView()),
                 new Section("Settings", Feather.SETTINGS, Feature.ADMIN_PAGES, new SettingsView()));

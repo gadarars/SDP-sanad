@@ -30,12 +30,21 @@ public interface RegistrationRepository {
     @RegisterRowMapper(UserMapper.class)
     List<User> findAttendees(int eventId);
 
-    /** Attendance is cleared when the registration moves to another event or user. */
-    @SqlUpdate("UPDATE event_registrations SET attended = (attended AND event_id = :eventId AND user_id = :userId), event_id=:eventId, user_id=:userId WHERE id=:id")
+    /** Attendance and the reminder are cleared when the registration moves to another event or user. */
+    @SqlUpdate("UPDATE event_registrations SET attended = (attended AND event_id = :eventId AND user_id = :userId), "
+            + "reminded = (reminded AND event_id = :eventId AND user_id = :userId), event_id=:eventId, user_id=:userId WHERE id=:id")
     void update(@BindBean Registration r);
 
     @SqlUpdate("UPDATE event_registrations SET attended = TRUE WHERE id=:id")
     void markAttended(int id);
+
+    /** Registrations not yet reminded for events in the next {@code days} days that are still going ahead. */
+    @SqlQuery(SELECT + "WHERE NOT r.reminded AND e.date BETWEEN CURDATE() AND CURDATE() + INTERVAL :days DAY "
+            + "AND e.status NOT IN ('CANCELLED', 'COMPLETED') ORDER BY e.date, u.username")
+    List<Registration> findDueReminders(int days);
+
+    @SqlUpdate("UPDATE event_registrations SET reminded = TRUE WHERE id=:id")
+    void markReminded(int id);
 
     @SqlUpdate("DELETE FROM event_registrations WHERE id=:id")
     void delete(int id);
