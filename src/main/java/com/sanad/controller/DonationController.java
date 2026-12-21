@@ -5,17 +5,28 @@ import com.sanad.db.DatabaseConnection;
 import com.sanad.model.document.DonationReceipt;
 import com.sanad.model.document.TaxDocument;
 import com.sanad.model.donation.*;
+import com.sanad.model.payment.Payment;
+import com.sanad.model.payment.PaymentInput;
+import com.sanad.model.payment.PaymentRepository;
+import com.sanad.model.payment.PaymentStatus;
+import com.sanad.model.payment.gateway.PaymentGateway;
+import com.sanad.model.payment.gateway.PaymentGateways;
 import com.sanad.model.user.User;
 import com.sanad.model.user.UserRepository;
 import com.sanad.model.user.UserType;
+import org.jdbi.v3.core.Handle;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
+import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 
-/** CONTROLLER: validates input from the view and calls the repository. */
+/**
+ * CONTROLLER: validates input from the view and calls the repository.
+ * STRATEGY: the donation's method takes its own kind of payment (online charge, cheque or none).
+ */
 public class DonationController {
 
     /** Largest amount the DECIMAL(10,2) column holds. */
@@ -53,29 +64,62 @@ public class DonationController {
         return Session.getInstance().managesAllRecords();
     }
 
-    public void add(Integer userId, String donorName, BigDecimal amount, DonationMethod method, List<AddOn> addOns) {
+    /** The gateways an online donation can be paid through. */
+    public List<PaymentGateway> getGateways() {
+        return PaymentGateways.all();
+    }
+
+    /**
+     * Takes the payment first, then saves the donation with it. If the payment is refused nothing is saved.
+     */
+    public void add(Integer userId, String donorName, BigDecimal amount, DonationMethod method, List<AddOn> addOns,
+                    PaymentInput payment) {
         check(donorName, amount, method);
         Donation d = new Donation(0, userId, donorName.strip(), amount, method, addOns);
         ownedByCurrentDonor(d);
-        repo().add(d, LocalDate.now());
+        Payment p = method.pay(decorate(d).cost(), payment);
+        saveWithPayment(p, h -> h.attach(DonationRepository.class).add(d, LocalDate.now()));
     }
 
-    /** STRATEGY: the stored donation switches to the chosen method at runtime. */
+    /**
+     * STRATEGY: the stored donation switches to the chosen method at runtime.
+     * Once a donation has a payment its amount, method and add-ons are fixed; until then, changing them takes the
+     * new method's payment.
+     */
     public void update(int id, Integer userId, String donorName, BigDecimal amount, DonationMethod method,
-                       List<AddOn> addOns) {
+                       List<AddOn> addOns, PaymentInput payment) {
         check(donorName, amount, method);
         Donation d = find(id);
+        String oldMethod = d.getMethod();
+        BigDecimal oldTotal = decorate(d).cost();
         d.setUserId(userId);
         d.setDonorName(donorName.strip());
         d.setAmount(amount);
         d.setDonationMethod(method);
         d.setAddOns(addOns);
         ownedByCurrentDonor(d);
-        repo().update(d);
+        BigDecimal total = decorate(d).cost();
+        if (oldMethod.equals(d.getMethod()) && oldTotal.compareTo(total) == 0) {
+            repo().update(d);
+            return;
+        }
+        if (!paymentRepo().findByDonation(id).isEmpty())
+            throw new IllegalArgumentException("This donation already has a payment, so its amount, method and add-ons "
+                    + "cannot change. Record a new donation instead.");
+        Payment p = method.pay(total, payment);
+        saveWithPayment(p, h -> {
+            h.attach(DonationRepository.class).update(d);
+            return id;
+        });
     }
 
+    /** A donation whose payment went through or is still pending is kept, so the payment is never lost. */
     public void delete(int id) {
         find(id);
+        boolean paid = paymentRepo().findByDonation(id).stream()
+                .anyMatch(p -> p.getStatus() == PaymentStatus.PAID || p.getStatus() == PaymentStatus.PENDING);
+        if (paid) throw new IllegalArgumentException("This donation has a paid or pending payment. "
+                + "Refund it, or mark the cheque bounced, before deleting the donation.");
         repo().delete(id);
     }
 
@@ -93,9 +137,10 @@ public class DonationController {
         return decorate(new Donation(0, null, "", amount, null, addOns));
     }
 
-    /** TEMPLATE METHOD: the receipt for a saved donation and its add-ons. */
+    /** TEMPLATE METHOD: the receipt for a saved donation, its add-ons and its latest payment. */
     public DonationReceipt receipt(Donation d) {
-        return new DonationReceipt(d, decorate(d));
+        Payment latest = paymentRepo().findByDonation(d.getId()).stream().findFirst().orElse(null);
+        return new DonationReceipt(d, decorate(d), latest);
     }
 
     /** TEMPLATE METHOD: the donor's donations recorded in {@code year}, with the total. */
@@ -110,6 +155,24 @@ public class DonationController {
         List<Donation> donations = getHistory(d).stream().filter(x -> inYear.contains(x.getId())).toList();
         if (donations.isEmpty()) throw new IllegalArgumentException(d.getDonorName() + " has no donations recorded in " + y);
         return new TaxDocument(d.getDonorName(), y, donations);
+    }
+
+    /**
+     * Runs {@code write}, which saves the donation and returns its id, and saves the new payment {@code p} (if any)
+     * with it in one transaction. A charge that could not be saved is given back through its gateway.
+     */
+    private static void saveWithPayment(Payment p, ToIntFunction<Handle> write) {
+        try {
+            DatabaseConnection.getInstance().getJdbi().useTransaction(h -> {
+                int donationId = write.applyAsInt(h);
+                if (p == null) return;
+                p.setDonationId(donationId);
+                h.attach(PaymentRepository.class).add(p);
+            });
+        } catch (RuntimeException e) {
+            if (p != null) PaymentController.giveBack(p);
+            throw e;
+        }
     }
 
     /** A donor's donations are always linked to their own account. */
@@ -137,6 +200,10 @@ public class DonationController {
 
     private static DonationRepository repo() {
         return DatabaseConnection.getInstance().getJdbi().onDemand(DonationRepository.class);
+    }
+
+    private static PaymentRepository paymentRepo() {
+        return DatabaseConnection.getInstance().getJdbi().onDemand(PaymentRepository.class);
     }
 
     private static UserRepository userRepo() {

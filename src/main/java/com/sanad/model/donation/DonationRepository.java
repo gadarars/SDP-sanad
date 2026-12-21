@@ -3,6 +3,7 @@ package com.sanad.model.donation;
 import org.jdbi.v3.sqlobject.config.RegisterConstructorMapper;
 import org.jdbi.v3.sqlobject.customizer.Bind;
 import org.jdbi.v3.sqlobject.customizer.BindBean;
+import org.jdbi.v3.sqlobject.statement.GetGeneratedKeys;
 import org.jdbi.v3.sqlobject.statement.SqlQuery;
 import org.jdbi.v3.sqlobject.statement.SqlUpdate;
 
@@ -19,7 +20,8 @@ public interface DonationRepository {
 
     @SqlUpdate("INSERT INTO donations(user_id, donor_name, amount, method, add_ons, donated_on) "
             + "VALUES(:userId, :donorName, :amount, :method, :addOnCodes, :donatedOn)")
-    void add(@BindBean Donation x, @Bind("donatedOn") LocalDate donatedOn);
+    @GetGeneratedKeys
+    int add(@BindBean Donation x, @Bind("donatedOn") LocalDate donatedOn);
 
     @SqlQuery(SELECT + "ORDER BY d.id")
     List<Donation> findAll();

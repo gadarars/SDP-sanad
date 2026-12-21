@@ -18,7 +18,8 @@ classDiagram
     class DonationReceipt {
         -Donation donation
         -DonationComponent total
-        +DonationReceipt(Donation, DonationComponent)
+        -Payment payment
+        +DonationReceipt(Donation, DonationComponent, Payment)
         +getTitle() String
         #body() String
     }
@@ -57,6 +58,7 @@ classDiagram
     GeneratedDocument ..> SettingsRepository : reads
     DonationReceipt --> Donation
     DonationReceipt --> DonationComponent : total with add-ons
+    DonationReceipt --> Payment : latest payment
     VolunteerCertificate --> Volunteer
     VolunteerCertificate o-- Assignment
     TaxDocument o-- Donation

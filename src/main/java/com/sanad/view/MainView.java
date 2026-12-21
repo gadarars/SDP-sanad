@@ -42,6 +42,7 @@ public class MainView extends BorderPane {
         List<Section> sections = List.of(
                 new Section("Dashboard", Feather.HOME, Feature.ADMIN_PAGES, new DashboardView()),
                 new Section("Donations", Feather.GIFT, Feature.DONATIONS, new DonationView()),
+                new Section("Payments", Feather.CREDIT_CARD, Feature.DONATIONS, new PaymentView()),
                 new Section("Volunteers", Feather.USERS, Feature.VOLUNTEERS, new VolunteerView()),
                 new Section("Tasks", Feather.CHECK_SQUARE, Feature.VOLUNTEERS, new TaskView()),
                 new Section("Assignments", Feather.CLIPBOARD, Feature.VOLUNTEERS, new AssignmentView()),

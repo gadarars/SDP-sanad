@@ -7,8 +7,12 @@ import com.sanad.model.donation.Donation;
 import com.sanad.model.donation.DonationComponent;
 import com.sanad.model.donation.DonationMethod;
 import com.sanad.model.donation.DonationMethods;
+import com.sanad.model.payment.PaymentInput;
+import com.sanad.model.payment.gateway.PaymentDetails;
+import com.sanad.model.payment.gateway.PaymentGateway;
 import com.sanad.model.user.User;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -23,6 +27,7 @@ import java.util.List;
 
 /**
  * VIEW: donations screen (full CRUD) with donor history, receipts, methods (Strategy) and add-ons (Decorator).
+ * An online donation is paid through the chosen gateway (Adapter); a cheque records its number and bank.
  */
 public class DonationView extends CrudView<Donation> {
 
@@ -33,6 +38,18 @@ public class DonationView extends CrudView<Donation> {
     private final ComboBox<DonationMethod> methodBox = ViewUtil.picker(DonationMethod::getLabel);
     private final List<AddOn> addOns = new ArrayList<>();
     private final Label previewLabel = new Label();
+    private final ComboBox<PaymentGateway> gatewayBox = ViewUtil.picker(PaymentGateway::getName);
+    private final TextField accountF = new TextField();
+    private final TextField expiryF = new TextField();
+    private final PasswordField secretF = new PasswordField();
+    private final TextField chequeF = new TextField();
+    private final TextField bankF = new TextField();
+    private final VBox gatewayField = ViewUtil.field("Gateway", gatewayBox);
+    private final VBox accountField = ViewUtil.field("", accountF);
+    private final VBox expiryField = ViewUtil.field("", expiryF);
+    private final VBox secretField = ViewUtil.field("", secretF);
+    private final VBox chequeField = ViewUtil.field("Cheque number", chequeF);
+    private final VBox bankField = ViewUtil.field("Bank", bankF);
 
     public DonationView() {
         super("Donations", "Donation");
@@ -43,6 +60,12 @@ public class DonationView extends CrudView<Donation> {
 
         methodBox.getItems().setAll(DonationMethods.all());
         methodBox.getSelectionModel().selectFirst();
+        gatewayBox.getItems().setAll(controller.getGateways());
+        gatewayBox.getSelectionModel().selectFirst();
+        expiryF.setPromptText("MM/YY");
+        methodBox.valueProperty().addListener((o, old, m) -> showPaymentFields());
+        gatewayBox.valueProperty().addListener((o, old, g) -> showPaymentFields());
+        showPaymentFields();
 
         donorBox.setDisable(!controller.choosesDonor());
         donorF.disableProperty().bind(donorBox.valueProperty().isNotNull());
@@ -85,13 +108,18 @@ public class DonationView extends CrudView<Donation> {
         addOnsBox.setPrefWidth(320);
         HBox.setHgrow(addOnsBox, Priority.ALWAYS);
 
-        build(
+        HBox donationRow = new HBox(12,
                 ViewUtil.field("Donor user", donorBox),
                 ViewUtil.field("Donor name", donorF),
                 ViewUtil.field("Amount (EGP)", amountF),
                 ViewUtil.field("Method", methodBox),
-                addOnsBox
-        );
+                addOnsBox);
+        HBox paymentRow = new HBox(12, gatewayField, accountField, expiryField, secretField, chequeField, bankField);
+        donationRow.setAlignment(Pos.BOTTOM_LEFT);
+        paymentRow.setAlignment(Pos.BOTTOM_LEFT);
+        VBox form = new VBox(12, donationRow, paymentRow);
+        HBox.setHgrow(form, Priority.ALWAYS);
+        build(form);
 
         action("History", Feather.CLOCK, this::showHistory, "History loaded");
         action("Receipt", Feather.FILE_TEXT, this::showReceipt, "Receipt generated");
@@ -119,6 +147,7 @@ public class DonationView extends CrudView<Donation> {
         addOns.clear();
         addOns.addAll(d.getAddOns());
         updatePreview();
+        clearPaymentFields();
     }
 
     @Override
@@ -129,17 +158,19 @@ public class DonationView extends CrudView<Donation> {
         methodBox.getSelectionModel().selectFirst();
         addOns.clear();
         updatePreview();
+        clearPaymentFields();
     }
 
     @Override
     protected void add() {
-        controller.add(donorId(), donorF.getText(), ViewUtil.number(amountF, "Amount"), methodBox.getValue(), addOns);
+        controller.add(donorId(), donorF.getText(), ViewUtil.number(amountF, "Amount"), methodBox.getValue(), addOns,
+                payment());
     }
 
     @Override
     protected void update(Donation d) {
         controller.update(d.getId(), donorId(), donorF.getText(), ViewUtil.number(amountF, "Amount"),
-                methodBox.getValue(), addOns);
+                methodBox.getValue(), addOns, payment());
     }
 
     @Override
@@ -150,6 +181,50 @@ public class DonationView extends CrudView<Donation> {
     @Override
     protected String describe(Donation d) {
         return "the donation from " + d.getDonorName();
+    }
+
+    /** The payment fields; the donation's method reads the ones it needs. */
+    private PaymentInput payment() {
+        return new PaymentInput(gatewayBox.getValue(),
+                new PaymentDetails(accountF.getText(), expiryF.getText(), secretF.getText()),
+                chequeF.getText(), bankF.getText());
+    }
+
+    /** Card details are never shown again, so the fields start empty for each donation. */
+    private void clearPaymentFields() {
+        accountF.clear();
+        expiryF.clear();
+        secretF.clear();
+        chequeF.clear();
+        bankF.clear();
+    }
+
+    /** Online shows the gateway and the fields it asks for, a cheque its number and bank, in-kind nothing. */
+    private void showPaymentFields() {
+        DonationMethod m = methodBox.getValue();
+        boolean online = m != null && "ONLINE".equals(m.getName());
+        boolean cheque = m != null && "CHECK".equals(m.getName());
+        PaymentGateway g = gatewayBox.getValue();
+        show(gatewayField, online);
+        show(accountField, online && g != null);
+        show(expiryField, online && g != null && g.expiryLabel() != null);
+        show(secretField, online && g != null && g.secretLabel() != null);
+        show(chequeField, cheque);
+        show(bankField, cheque);
+        if (g != null) {
+            caption(accountField, g.accountLabel());
+            caption(expiryField, g.expiryLabel());
+            caption(secretField, g.secretLabel());
+        }
+    }
+
+    private static void show(VBox field, boolean visible) {
+        field.setVisible(visible);
+        field.setManaged(visible);
+    }
+
+    private static void caption(VBox field, String text) {
+        ((Label) field.getChildren().get(0)).setText(text == null ? "" : text);
     }
 
     private Integer donorId() {

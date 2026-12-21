@@ -33,6 +33,19 @@ MySQL keeps running after you close the app. Data lives in the Docker volume `my
 **Without Docker:** install MySQL 9.7, create a database called `sanad`, put your URL, user and password in
 `src/main/resources/db.properties`, then run `./mvnw javafx:run -Dexec.skip`.
 
+## Trying payments
+
+Online donations go through simulated gateways, so no real money moves. Pick **Online payment** on the Donations
+screen, then a gateway:
+
+| Gateway       | Works with                                       | Fails with                                         |
+|---------------|--------------------------------------------------|----------------------------------------------------|
+| Card          | `4242 4242 4242 4242`, any future MM/YY, any CVV | `4000 0000 0000 0002` (declined), a past expiry    |
+| Fawry         | any 8-digit payment code, up to EGP 30,000       | a code that is not 8 digits                        |
+| Mobile wallet | any number like `01012345678`, any 4-digit PIN   | more than the wallet's EGP 5,000 starting balance  |
+
+Staff refund payments and mark cheques cleared or bounced on the Payments screen.
+
 ## Code layout (MVC)
 
 ```
