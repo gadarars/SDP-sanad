@@ -14,15 +14,27 @@ classDiagram
         +getRecord() String
     }
     class CommandInvoker {
-        -Command command
+        -AdminService service
+        -Command command = NoCommand
         -Stack~Command~ history
+        +CommandInvoker(AdminService)
         +setCommand(Command)
         +buttonWasPressed()
         +undoButtonWasPressed()
     }
+    class SetUserActiveCommand {
+        -boolean active
+        -boolean prevActive
+        +execute()
+        +undo()
+    }
     class AdminService {
         <<interface>>
+        +getUser(int) User
+        +setUserActive(int, boolean)
+        +logAction(String, String)
     }
+    Command <|.. NoCommand
     Command <|.. CreateUserCommand
     Command <|.. EditUserCommand
     Command <|.. DeleteUserCommand
@@ -31,6 +43,7 @@ classDiagram
     Command <|.. EditLookupCommand
     Command <|.. DeleteLookupCommand
     CommandInvoker o--> Command : history
+    CommandInvoker --> AdminService : logAction
     CreateUserCommand --> AdminService : receiver
     EditUserCommand --> AdminService : receiver
     DeleteUserCommand --> AdminService : receiver
@@ -42,7 +55,6 @@ classDiagram
     LookupController *--> CommandInvoker
     UserController ..> Command : creates
     LookupController ..> Command : creates
-    CommandInvoker ..> AuditRepository : logs to
 ```
 
 ## Proxy pattern
@@ -53,29 +65,37 @@ classDiagram
 classDiagram
     class AdminService {
         <<interface>>
+        +listUsers() List~User~
         +addUser(User, String) int
         +updateUser(User, String)
         +deleteUser(int)
         +setUserActive(int, boolean)
         +addLookup(Lookup) int
         +getDashboardCounts() DashboardCounts
+        +logAction(String, String)
         +getAuditLog(String, LocalDate) List~AuditEntry~
         +updateSettings(OrganizationSettings)
     }
     class AdminServiceProxy {
         -AdminService realService
+        +AdminServiceProxy()
+        -requireLoggedIn()
         -requireAdmin()
         -requireStaff()
         -requireOwnAccount(int)
     }
     AdminService <|.. RealAdminService
     AdminService <|.. AdminServiceProxy
-    AdminServiceProxy --> AdminService : realService
+    AdminServiceProxy --> RealAdminService : creates and delegates to
     AdminServiceProxy ..> Session : who is logged in?
+    UserController --> AdminService
+    LookupController --> AdminService
 
     class BeneficiaryService {
         <<interface>>
         +addBeneficiary(Beneficiary)
+        +getBeneficiary(int) Beneficiary
+        +updateBeneficiary(Beneficiary)
         +deleteBeneficiary(int)
         +addDistribution(Distribution)
         +updateDistribution(Distribution)
@@ -83,11 +103,12 @@ classDiagram
     }
     class BeneficiaryServiceProxy {
         -BeneficiaryService realService
+        +BeneficiaryServiceProxy()
         -requireStaff()
     }
     BeneficiaryService <|.. RealBeneficiaryService
     BeneficiaryService <|.. BeneficiaryServiceProxy
-    BeneficiaryServiceProxy --> BeneficiaryService : realService
+    BeneficiaryServiceProxy --> RealBeneficiaryService : creates and delegates to
     BeneficiaryServiceProxy ..> Session : who is logged in?
     BeneficiaryController --> BeneficiaryService
 ```
