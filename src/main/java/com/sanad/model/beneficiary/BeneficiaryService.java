@@ -15,4 +15,16 @@ public interface BeneficiaryService {
     void updateDistribution(Distribution d);
 
     void deleteDistribution(int id);
+
+    void addProgram(Program p);
+
+    void updateProgram(Program p);
+
+    void deleteProgram(int id);
+
+    void addAssessment(Assessment a);
+
+    void updateAssessment(Assessment a);
+
+    void deleteAssessment(int id);
 }

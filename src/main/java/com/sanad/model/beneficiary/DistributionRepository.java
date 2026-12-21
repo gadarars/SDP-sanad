@@ -14,13 +14,16 @@ import java.util.List;
 @RegisterConstructorMapper(Distribution.class)
 public interface DistributionRepository {
 
-    @SqlUpdate("INSERT INTO distributions(beneficiary_id, item, quantity, given_on) VALUES(:beneficiaryId, :item, :quantity, :givenOn)")
+    @SqlUpdate("INSERT INTO distributions(beneficiary_id, program_id, item, quantity, given_on) "
+            + "VALUES(:beneficiaryId, :programId, :item, :quantity, :givenOn)")
     void add(@BindBean Distribution d);
 
-    @SqlQuery("SELECT * FROM distributions WHERE beneficiary_id = :beneficiaryId ORDER BY given_on DESC, id DESC")
+    @SqlQuery("SELECT d.*, p.name AS program_name FROM distributions d LEFT JOIN programs p ON p.id = d.program_id "
+            + "WHERE d.beneficiary_id = :beneficiaryId ORDER BY d.given_on DESC, d.id DESC")
     List<Distribution> findByBeneficiary(@Bind("beneficiaryId") int beneficiaryId);
 
-    @SqlUpdate("UPDATE distributions SET item=:item, quantity=:quantity, given_on=:givenOn WHERE id=:id")
+    @SqlUpdate("UPDATE distributions SET program_id=:programId, item=:item, quantity=:quantity, given_on=:givenOn "
+            + "WHERE id=:id")
     void update(@BindBean Distribution d);
 
     @SqlUpdate("DELETE FROM distributions WHERE id=:id")

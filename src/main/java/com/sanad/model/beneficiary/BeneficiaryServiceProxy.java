@@ -55,6 +55,42 @@ public class BeneficiaryServiceProxy implements BeneficiaryService {
         realService.deleteDistribution(id);
     }
 
+    @Override
+    public void addProgram(Program p) {
+        requireStaff();
+        realService.addProgram(p);
+    }
+
+    @Override
+    public void updateProgram(Program p) {
+        requireStaff();
+        realService.updateProgram(p);
+    }
+
+    @Override
+    public void deleteProgram(int id) {
+        requireStaff();
+        realService.deleteProgram(id);
+    }
+
+    @Override
+    public void addAssessment(Assessment a) {
+        requireStaff();
+        realService.addAssessment(a);
+    }
+
+    @Override
+    public void updateAssessment(Assessment a) {
+        requireStaff();
+        realService.updateAssessment(a);
+    }
+
+    @Override
+    public void deleteAssessment(int id) {
+        requireStaff();
+        realService.deleteAssessment(id);
+    }
+
     private static void requireStaff() {
         if (!Session.getInstance().managesAllRecords()) throw new IllegalArgumentException("Only staff can do this");
     }

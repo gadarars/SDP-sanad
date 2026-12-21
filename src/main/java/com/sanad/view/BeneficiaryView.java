@@ -24,6 +24,7 @@ public class BeneficiaryView extends CrudView<Beneficiary> {
     private final ComboBox<User> userBox = ViewUtil.picker(User::getUsername);
     private final Map<Integer, String> usernames = new HashMap<>();
     private final DistributionView history = new DistributionView();
+    private final AssessmentView assessments = new AssessmentView();
 
     public BeneficiaryView() {
         super("Beneficiaries", "Beneficiary");
@@ -41,9 +42,13 @@ public class BeneficiaryView extends CrudView<Beneficiary> {
             userBox.setDisable(true);
         }
 
-        table.getSelectionModel().selectedItemProperty().addListener((o, old, b) -> history.showFor(b));
+        table.getSelectionModel().selectedItemProperty().addListener((o, old, b) -> {
+            history.showFor(b);
+            assessments.showFor(b);
+        });
         VBox.setVgrow(history, Priority.ALWAYS);
-        getChildren().add(history);
+        VBox.setVgrow(assessments, Priority.ALWAYS);
+        getChildren().addAll(history, assessments);
     }
 
     @Override
@@ -93,7 +98,7 @@ public class BeneficiaryView extends CrudView<Beneficiary> {
 
     @Override
     protected String describe(Beneficiary v) {
-        return "beneficiary " + v.getName() + " and their distribution history";
+        return "beneficiary " + v.getName() + " with their distributions and assessments";
     }
 
     private Integer userId() {
