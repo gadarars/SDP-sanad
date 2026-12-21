@@ -1,6 +1,7 @@
 package com.sanad.view;
 
 import com.sanad.controller.EventController;
+import com.sanad.controller.SocialMediaController;
 import com.sanad.model.event.Event;
 import com.sanad.model.event.EventState;
 import javafx.scene.control.ComboBox;
@@ -23,12 +24,15 @@ public class EventView extends CrudView<Event> {
     private final TextField nameF = new TextField(), locF = new TextField(), capacityF = new TextField();
     private final ComboBox<String> categoryBox = ViewUtil.picker(ViewUtil::pretty);
     private final DatePicker datePicker = new DatePicker();
+    private final SocialMediaController social = new SocialMediaController();
+    private final CheckMenu<String> platformsMenu = new CheckMenu<>();
 
     public EventView() {
         super("Events", "Event");
         datePicker.setConverter(new LocalDateStringConverter(DateTimeFormatter.ISO_LOCAL_DATE, DateTimeFormatter.ISO_LOCAL_DATE));
         datePicker.setPromptText("2026-12-01");
         capacityF.setPromptText("50");
+        platformsMenu.setOptions(social.getPlatforms());
 
         table.getColumns().addAll(ViewUtil.<Event>idCol(), ViewUtil.<Event>col("Name", "name"),
                 ViewUtil.<Event>col("Date", "date"), ViewUtil.<Event>col("Location", "location"),
@@ -38,7 +42,7 @@ public class EventView extends CrudView<Event> {
 
         build(ViewUtil.field("Event name", nameF), ViewUtil.field("Date", datePicker),
                 ViewUtil.field("Location", locF), ViewUtil.field("Category", categoryBox),
-                ViewUtil.field("Capacity", capacityF));
+                ViewUtil.field("Capacity", capacityF), ViewUtil.field("Announce on", platformsMenu));
         if (!controller.canEdit()) {
             readOnly();
             return;
@@ -47,6 +51,9 @@ public class EventView extends CrudView<Event> {
         lifecycle(EventState.CLOSE_REGISTRATION, Feather.LOCK, controller::closeRegistration, "Registration closed");
         lifecycle(EventState.COMPLETE, Feather.CHECK_CIRCLE, controller::complete, "Event completed");
         lifecycle(EventState.CANCEL, Feather.X_CIRCLE, controller::cancel, "Event cancelled");
+        // ADAPTER: the announcement goes to every checked platform through its adapter
+        command("Post announcement", Feather.SHARE_2,
+                () -> social.announce(table.getSelectionModel().getSelectedItem(), platformsMenu.getChecked()));
     }
 
     /** STATE: the button is enabled only when the selected event's state allows the action. */

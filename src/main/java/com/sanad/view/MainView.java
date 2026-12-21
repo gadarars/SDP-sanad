@@ -50,6 +50,7 @@ public class MainView extends BorderPane {
                 new Section(user.getType() == UserType.ADMIN ? "Users" : "My account", Feather.SHIELD, Feature.USERS, new UserView()),
                 new Section("Lookup tables", Feather.LIST, Feature.LOOKUPS, new LookupView()),
                 new Section("Messages", Feather.SEND, Feature.NOTIFICATIONS, new MessageView()),
+                new Section("Social posts", Feather.SHARE_2, Feature.NOTIFICATIONS, new SocialPostView()),
                 new Section("Notifications", Feather.BELL, Feature.NOTIFICATIONS, new NotificationView()));
         ListView<Section> nav = new ListView<>(FXCollections.observableArrayList(
                 sections.stream().filter(s -> user.getFeatures().contains(s.feature())).toList()));
