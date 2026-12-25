@@ -51,7 +51,8 @@ public class MessageView extends CrudView<User> {
 
     @Override
     protected List<User> load() {
-        groupBox.getItems().setAll(controller.getGroups());
+        List<RecipientGroup> groups = controller.getGroups();
+        if (!groups.equals(groupBox.getItems())) groupBox.getItems().setAll(groups);
         return groupBox.getValue() == null ? List.of() : controller.getMembers(groupBox.getValue());
     }
 
