@@ -1,6 +1,6 @@
 # Sanad - Non-Profit Management System
 
-CSE336 Software Design Patterns, Phase 1. Team T08 "Sanad".
+CSE336 Software Design Patterns, Phase 1. Team T18 "Sanad".
 
 One desktop app for a non-profit's donations, volunteers, events, beneficiaries and communication.
 Built with Java 17, JavaFX 21 and MySQL 9.7.
